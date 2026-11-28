@@ -17,7 +17,8 @@
     <div class="sso-slim-in">
       <span class="gov">
         <span class="gov-dot"></span>
-        <span data-i18n="common.gov_site">Sito ufficiale della Pubblica Amministrazione</span>
+        <span class="gov-long" data-i18n="common.gov_site">Sito ufficiale della Pubblica Amministrazione</span>
+        <span class="gov-short" data-i18n="common.gov_site_short">Sito ufficiale</span>
       </span>
       <label class="sso-lang">
         <span class="sr-only" data-i18n="common.language">Lingua</span>
@@ -74,163 +75,148 @@
         </div>
       </div>
 
-      <!-- TAB BAR -->
+      <p class="sso-legal-entity-note" id="legal-entity-note" role="note" data-i18n-html="disco.legal_entity.note_html" hidden>
+        <strong>Accesso per conto di un'impresa.</strong>
+        Usa SPID con un'identità per uso professionale della persona giuridica.
+        CIE ed eIDAS non sono disponibili per questo tipo di accesso.
+      </p>
+
+      <!-- SELETTORE A SEGMENTI (solo desktop, >=768px; nascosto con un solo metodo) -->
       <div class="sso-tabs" role="tablist" aria-label="Metodo di autenticazione" data-i18n-attr="aria-label:disco.tabs_label">
 
         <button class="sso-tab sso-tab--active" id="tab-spid" role="tab"
-                aria-selected="true" aria-controls="panel-spid"
-                type="button" onclick="ssoTab('spid')">
-          <img class="sso-tab-ico" src="/static/spid/spid-ico-circle-bb.svg" alt="SPID">
-          SPID
+                aria-selected="true" aria-controls="panel-spid" type="button" data-method="spid">
+          <span class="sso-tab-ico"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
+          <span>SPID</span>
         </button>
 
         <button class="sso-tab" id="tab-cie" role="tab"
-                aria-selected="false" aria-controls="panel-cie"
-                type="button" onclick="ssoTab('cie')" style="display:none">
-          <span class="sso-tab-ico-wrapper">
-            <img class="sso-tab-ico sso-tab-ico--cie" src="/static/cie/cie_white.svg" alt="CIE">
-          </span>
-          CIE
+                aria-selected="false" aria-controls="panel-cie" type="button" data-method="cie" tabindex="-1" style="display:none">
+          <span class="sso-tab-ico"><img src="/static/cie/cie_white.svg" alt=""></span>
+          <span>CIE</span>
         </button>
 
         <button class="sso-tab" id="tab-itwallet" role="tab"
-                aria-selected="false" aria-controls="panel-itwallet"
-                type="button" onclick="ssoTab('itwallet')" style="display:none">
-          <span class="sso-tab-ico-wrapper">
-            <img class="sso-tab-ico sso-tab-ico--cie" src="/static/itwallet/it-wallet-mark-white.svg" alt="IT-Wallet">
-          </span>
+                aria-selected="false" aria-controls="panel-itwallet" type="button" data-method="itwallet" tabindex="-1" style="display:none">
+          <span class="sso-tab-ico"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
           <span data-i18n="disco.itwallet.tab">IT-Wallet</span>
         </button>
 
         <button class="sso-tab" id="tab-eidas" role="tab"
-                aria-selected="false" aria-controls="panel-eidas"
-                type="button" onclick="ssoTab('eidas')" style="display:none">
-          <span class="sso-tab-ico-wrapper" style="background:#003399;display:inline-flex;align-items:center;justify-content:center;padding:0;">
-            <img class="sso-tab-ico" src="/static/eidas/ficep-it-eidas-ybw.svg" alt="eIDAS" style="width:100%;height:100%;">
-          </span>
-          eIDAS
+                aria-selected="false" aria-controls="panel-eidas" type="button" data-method="eidas" tabindex="-1" style="display:none">
+          <span class="sso-tab-ico"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
+          <span>eIDAS</span>
         </button>
 
       </div><!-- /sso-tabs -->
 
-      <!-- SPID PANEL -->
-      <div class="sso-tab-panel" id="panel-spid" role="tabpanel" aria-labelledby="tab-spid">
-        <p class="sso-legal-entity-note" id="legal-entity-note" role="note" data-i18n-html="disco.legal_entity.note_html" hidden>
-          <strong>Accesso per conto di un'impresa.</strong>
-          Usa SPID con un'identità per uso professionale della persona giuridica.
-          CIE ed eIDAS non sono disponibili per questo tipo di accesso.
-        </p>
-        <p class="sso-desc" data-i18n-html="disco.spid.description_html">
-          SPID, il <strong>Sistema Pubblico di Identità Digitale</strong>, è il sistema di accesso che consente di utilizzare, con un'identità digitale unica, i servizi online della Pubblica Amministrazione e dei privati accreditati. Se sei già in possesso di un'identità digitale, accedi con le credenziali del tuo gestore. Se non hai ancora un'identità digitale, richiedila ad uno dei gestori.
-        </p>
-        <div class="sso-helpers">
-          <a href="https://www.spid.gov.it/" target="_blank" rel="noopener" data-i18n="disco.spid.more_info">Maggiori informazioni su SPID</a>
-          <a href="https://www.spid.gov.it/richiedi-spid" target="_blank" rel="noopener" data-i18n="disco.spid.get">Non hai SPID?</a>
-          <a href="https://www.spid.gov.it/serve-aiuto" target="_blank" rel="noopener" data-i18n="disco.spid.help">Serve aiuto?</a>
-        </div>
+      <!-- METODI: pila su mobile, pannello del segmento scelto su desktop.
+           I pannelli opzionali restano hidden finché eid-<lang>.json non li abilita (ssoEnable). -->
+      <div class="mth-list">
 
-        <div class="sso-spid-btn-container" style="margin-bottom: var(--sp-4);">
-          <button class="spid-btn" id="spid-toggle" aria-expanded="false"
-                  aria-controls="spid-idp-panel" type="button" onclick="ssoToggleSpidList()">
-            <img class="spid-mark" src="/static/spid/spid-ico-circle-bb.svg" alt="">
-            <span class="spid-word" data-i18n="disco.spid.button">Entra con SPID</span>
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6"/>
-            </svg>
+        <!-- SPID -->
+        <div class="sso-tab-panel mth" id="panel-spid" role="tabpanel" aria-labelledby="tab-spid">
+          <button class="mth-btn" id="spid-toggle" aria-expanded="false"
+                  aria-controls="spid-idp-panel" type="button">
+            <span class="mth-ico"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
+            <span class="mth-txt" data-i18n="disco.spid.button">Entra con SPID</span>
+            <span class="mth-chev">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
           </button>
-        </div>
-
-        <div class="idp-panel" id="spid-idp-panel" style="display: none;">
-          <div class="idp-panel-head">
-            <p class="t" data-i18n="disco.spid.idp_title">Scegli il tuo gestore di identità</p>
-            <p class="s" data-i18n="disco.spid.idp_subtitle">Accedi con le credenziali SPID che già possiedi.</p>
+          <div class="idp-panel" id="spid-idp-panel" hidden>
+            <div class="idp-panel-head">
+              <p class="t" data-i18n="disco.spid.idp_title">Scegli il tuo gestore di identità</p>
+              <p class="s" data-i18n="disco.spid.idp_subtitle">Accedi con le credenziali SPID che già possiedi.</p>
+            </div>
+            <div class="idp-grid" id="spid-idp-list">
+              <!-- Populated by JS -->
+            </div>
           </div>
-          <div class="idp-grid" id="spid-idp-list">
-            <!-- Populated by JS -->
+          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-spid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            <span data-i18n="disco.spid.what_is">Cos'è SPID?</span>
+          </button>
+          <div class="mth-info" id="info-spid" hidden>
+            <p data-i18n-html="disco.spid.description_html">Il <strong>Sistema Pubblico di Identità Digitale</strong> ti permette di accedere ai servizi online della Pubblica Amministrazione con un'unica identità, rilasciata da uno dei gestori accreditati.</p>
+            <div class="mth-links">
+              <a href="https://www.spid.gov.it/" target="_blank" rel="noopener" data-i18n="disco.spid.more_info">Maggiori informazioni su SPID</a>
+              <a href="https://www.spid.gov.it/richiedi-spid" target="_blank" rel="noopener" data-i18n="disco.spid.get">Non hai SPID?</a>
+              <a href="https://www.spid.gov.it/serve-aiuto" target="_blank" rel="noopener" data-i18n="disco.spid.help">Serve aiuto?</a>
+            </div>
           </div>
         </div>
 
-        <div class="panel-foot-logo">
-          <img class="spid-agid-logo" src="/static/spid/spid-agid-logo-lb.png" alt="Logo SPID - AGID - Agenzia per l'Italia Digitale" data-i18n-attr="alt:disco.spid.agid_logo_alt">
-        </div>
-      </div>
-
-      <!-- CIE PANEL -->
-      <div class="sso-tab-panel" id="panel-cie" role="tabpanel" aria-labelledby="tab-cie" hidden>
-        <p class="sso-desc" data-i18n-html="disco.cie.description_html">
-          La <strong>Carta d'Identità Elettronica</strong> (CIE) è il documento personale che attesta l'identità del cittadino. Dotata di microprocessore, oltre a comprovare l'identità personale, permette l'accesso ai servizi digitali della Pubblica Amministrazione.
-        </p>
-        <div class="sso-helpers">
-          <a href="https://www.cartaidentita.interno.gov.it/" target="_blank" rel="noopener" data-i18n="disco.cie.more_info">Maggiori informazioni su CIE</a>
-          <a href="https://www.cartaidentita.interno.gov.it/richiedi-cie/" target="_blank" rel="noopener" data-i18n="disco.cie.get">Non hai la CIE?</a>
-        </div>
-
-        <div class="cie-panel">
-          <a class="cie-login-btn" id="cie-login-btn" href="#">
-            <img src="/static/cie/cie_white.svg" alt="" style="height:22px; flex:0 0 auto;">
-            <span data-i18n="disco.cie.button">Entra con CIE</span>
+        <!-- CIE -->
+        <div class="sso-tab-panel mth" id="panel-cie" role="tabpanel" aria-labelledby="tab-cie" hidden>
+          <a class="mth-btn" id="cie-login-btn" href="#">
+            <span class="mth-ico"><img src="/static/cie/cie_white.svg" alt=""></span>
+            <span class="mth-txt" data-i18n="disco.cie.button">Entra con CIE</span>
           </a>
+          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-cie">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            <span data-i18n="disco.cie.what_is">Cos'è la CIE?</span>
+          </button>
+          <div class="mth-info" id="info-cie" hidden>
+            <p data-i18n-html="disco.cie.description_html">La <strong>Carta d'Identità Elettronica</strong>: accedi con l'app CieID sullo smartphone oppure con un lettore di smart card.</p>
+            <div class="mth-links">
+              <a href="https://www.cartaidentita.interno.gov.it/" target="_blank" rel="noopener" data-i18n="disco.cie.more_info">Maggiori informazioni su CIE</a>
+              <a href="https://www.cartaidentita.interno.gov.it/richiedi-cie/" target="_blank" rel="noopener" data-i18n="disco.cie.get">Non hai la CIE?</a>
+            </div>
+          </div>
         </div>
 
-        <div class="panel-foot-logo">
-          <img class="ministero-logo" src="/static/cie/ministero@2x.png" alt="Ministero dell'Interno" data-i18n-attr="alt:disco.cie.ministry_logo_alt">
-        </div>
-      </div>
-
-      <!-- eIDAS PANEL -->
-      <div class="sso-tab-panel" id="panel-eidas" role="tabpanel" aria-labelledby="tab-eidas" hidden>
-        <p class="sso-desc" id="eidas-desc" data-i18n="disco.eidas.description">
-          I cittadini dell'Unione Europea possono accedere ai servizi online con la propria identità digitale nazionale tramite il nodo eIDAS italiano.
-        </p>
-        <div class="sso-helpers">
-          <a href="https://www.agid.gov.it/it/piattaforme/eidas" target="_blank" rel="noopener" id="eidas-learn-more" data-i18n="disco.eidas.more_info">Maggiori informazioni su eIDAS</a>
-        </div>
-
-        <div class="cie-panel">
-          <a class="eidas-btn" id="eidas-login-btn" href="#">
-            <span class="eidas-btn-icon">
-              <img src="/static/eidas/ficep-it-eidas-ybw.svg" alt="">
-            </span>
-            <span class="eidas-btn-text" data-i18n="disco.eidas.button">Entra con eIDAS</span>
+        <!-- IT-Wallet -->
+        <div class="sso-tab-panel mth" id="panel-itwallet" role="tabpanel" aria-labelledby="tab-itwallet" hidden>
+          <a class="mth-btn" id="itwallet-login-btn" href="#">
+            <span class="mth-ico"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
+            <span class="mth-txt" data-i18n="disco.itwallet.button">Entra con IT-Wallet</span>
           </a>
+          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-itwallet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            <span data-i18n="disco.itwallet.what_is">Cos'è IT-Wallet?</span>
+          </button>
+          <div class="mth-info" id="info-itwallet" hidden>
+            <p data-i18n="disco.itwallet.description">Usa i documenti digitali custoditi nell'app IO: inquadra un codice QR oppure apri l'app sullo smartphone.</p>
+          </div>
         </div>
 
-        <div class="panel-foot-logo">
-          <span style="font-size:12px;color:var(--fg-muted);display:flex;align-items:center;gap:6px;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px;color:#003399;vertical-align:middle;">
-              <circle cx="12" cy="5" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="15.5" cy="5.9" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="18.1" cy="8.5" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="19" cy="12" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="18.1" cy="15.5" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="15.5" cy="18.1" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="12" cy="19" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="8.5" cy="18.1" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="5.9" cy="15.5" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="5" cy="12" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="5.9" cy="8.5" r="1.2" fill="#003399" stroke="none" />
-              <circle cx="8.5" cy="5.9" r="1.2" fill="#003399" stroke="none" />
-            </svg>
-            <span data-i18n="disco.eidas.eu">Unione Europea</span>
-          </span>
-        </div>
-      </div>
-
-      <!-- IT-Wallet PANEL -->
-      <div class="sso-tab-panel" id="panel-itwallet" role="tabpanel" aria-labelledby="tab-itwallet" hidden>
-        <p class="sso-desc" data-i18n="disco.itwallet.description">
-          Accedi con i documenti digitali custoditi nell'app IT-Wallet, inquadrando un codice QR o aprendo l'app sul tuo smartphone.
-        </p>
-
-        <div class="cie-panel">
-          <a class="eidas-btn" id="itwallet-login-btn" href="#">
-            <span class="eidas-btn-icon">
-              <img src="/static/itwallet/it-wallet-mark-white.svg" alt="">
-            </span>
-            <span class="eidas-btn-text" data-i18n="disco.itwallet.button">Entra con IT-Wallet</span>
+        <!-- eIDAS -->
+        <div class="sso-tab-panel mth" id="panel-eidas" role="tabpanel" aria-labelledby="tab-eidas" hidden>
+          <a class="mth-btn" id="eidas-login-btn" href="#">
+            <span class="mth-ico"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
+            <span class="mth-txt" data-i18n="disco.eidas.button">Entra con eIDAS</span>
           </a>
+          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-eidas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            <span data-i18n="disco.eidas.what_is">Cos'è eIDAS?</span>
+          </button>
+          <div class="mth-info" id="info-eidas" hidden>
+            <p data-i18n="disco.eidas.description">Per i cittadini dell'Unione Europea: accedi con l'identità digitale del tuo Paese tramite il nodo eIDAS italiano.</p>
+            <div class="mth-links">
+              <a href="https://www.agid.gov.it/it/piattaforme/eidas" target="_blank" rel="noopener" data-i18n="disco.eidas.more_info">Maggiori informazioni su eIDAS</a>
+            </div>
+          </div>
         </div>
+
+      </div><!-- /mth-list -->
+
+      <!-- LOGHI ISTITUZIONALI: su mobile quelli dei metodi visibili, su desktop solo quello del metodo scelto -->
+      <div class="trust">
+        <img class="is-sel" data-for="spid" src="/static/spid/spid-agid-logo-lb.png" alt="Logo SPID - AGID - Agenzia per l'Italia Digitale" data-i18n-attr="alt:disco.spid.agid_logo_alt">
+        <img data-for="cie" src="/static/cie/ministero@2x.png" alt="Ministero dell'Interno" data-i18n-attr="alt:disco.cie.ministry_logo_alt" hidden>
+        <span class="trust-eu" data-for="eidas" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <g fill="#003399">
+              <circle cx="12" cy="5" r="1.2"/><circle cx="15.5" cy="5.9" r="1.2"/><circle cx="18.1" cy="8.5" r="1.2"/>
+              <circle cx="19" cy="12" r="1.2"/><circle cx="18.1" cy="15.5" r="1.2"/><circle cx="15.5" cy="18.1" r="1.2"/>
+              <circle cx="12" cy="19" r="1.2"/><circle cx="8.5" cy="18.1" r="1.2"/><circle cx="5.9" cy="15.5" r="1.2"/>
+              <circle cx="5" cy="12" r="1.2"/><circle cx="5.9" cy="8.5" r="1.2"/><circle cx="8.5" cy="5.9" r="1.2"/>
+            </g>
+          </svg>
+          <span data-i18n="disco.eidas.eu">Unione Europea</span>
+        </span>
       </div>
 
     </div><!-- /sso-card -->
@@ -368,17 +354,80 @@ if (LEGAL_ENTITY) {
    e rifiuta comunque gli IdP di test chiesti da altri client. */
 var VERIFICA = new URLSearchParams(window.location.search).get('verifica') === '1';
 
-/* Tab switching */
-function ssoTab(name) {
-  document.querySelectorAll('.sso-tab').forEach(function(t) {
-    var on = t.id === 'tab-' + name;
-    t.classList.toggle('sso-tab--active', on);
-    t.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  document.querySelectorAll('.sso-tab-panel').forEach(function(p) {
-    p.hidden = (p.id !== 'panel-' + name);
+/* Metodi: su mobile (<768px) tutti i pannelli abilitati sono in pila; su desktop
+   i segmenti mostrano solo il pannello scelto (classe is-unselected sugli altri). */
+function ssoVisibleTabs() {
+  return Array.prototype.filter.call(document.querySelectorAll('.sso-tab'), function(t) {
+    return t.style.display !== 'none';
   });
 }
+
+function ssoTab(name) {
+  document.querySelectorAll('.sso-tab').forEach(function(t) {
+    var on = t.getAttribute('data-method') === name;
+    t.classList.toggle('sso-tab--active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.mth').forEach(function(p) {
+    p.classList.toggle('is-unselected', p.id !== 'panel-' + name);
+  });
+  document.querySelectorAll('.trust [data-for]').forEach(function(el) {
+    el.classList.toggle('is-sel', el.getAttribute('data-for') === name);
+  });
+}
+
+/* Metodo abilitato da eid-<lang>.json: segmento, pannello, logo e URL di login */
+function ssoEnable(name, url) {
+  var tab = document.getElementById('tab-' + name);
+  var panel = document.getElementById('panel-' + name);
+  var btn = document.getElementById(name + '-login-btn');
+  if (tab) tab.style.display = '';
+  if (panel) panel.hidden = false;
+  if (btn) btn.href = url;
+  document.querySelectorAll('.trust [data-for="' + name + '"]').forEach(function(el) { el.hidden = false; });
+}
+
+/* Con un solo metodo la barra a segmenti non serve; il segmento scelto deve essere visibile */
+function ssoSyncTabs() {
+  var tabs = ssoVisibleTabs();
+  var bar = document.querySelector('.sso-tabs');
+  if (bar) bar.hidden = tabs.length < 2;
+  var cur = document.querySelector('.sso-tab--active');
+  if (!cur || tabs.indexOf(cur) < 0) cur = tabs[0];
+  if (cur) ssoTab(cur.getAttribute('data-method'));
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.sso-tab').forEach(function(t) {
+    t.addEventListener('click', function() { ssoTab(t.getAttribute('data-method')); });
+  });
+  /* frecce tra i segmenti (tablist ARIA, roving tabindex) */
+  var bar = document.querySelector('.sso-tabs');
+  if (bar) bar.addEventListener('keydown', function(e) {
+    var tabs = ssoVisibleTabs();
+    var i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    var next = tabs[(j + tabs.length) % tabs.length];
+    ssoTab(next.getAttribute('data-method'));
+    next.focus();
+  });
+  /* "Cos'è …?" (solo mobile: su desktop la descrizione è sempre visibile) */
+  document.querySelectorAll('.mth-more').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var info = document.getElementById(b.getAttribute('aria-controls'));
+      var open = b.getAttribute('aria-expanded') === 'true';
+      b.setAttribute('aria-expanded', open ? 'false' : 'true');
+      if (info) info.hidden = open;
+    });
+  });
+  var spid = document.getElementById('spid-toggle');
+  if (spid) spid.addEventListener('click', ssoToggleSpidList);
+  ssoSyncTabs();
+});
 
 /* Toggle SPID IdP panel */
 function ssoToggleSpidList() {
@@ -387,7 +436,7 @@ function ssoToggleSpidList() {
   if (!btn || !panel) return;
   var open = btn.getAttribute('aria-expanded') === 'true';
   btn.setAttribute('aria-expanded', open ? 'false' : 'true');
-  panel.style.display = open ? 'none' : 'block';
+  panel.hidden = open;
   if (!open) {
     ssoLoadIdps();
   }
@@ -497,29 +546,22 @@ function ssoMakeDot() {
       /* CIE tab — show only if login_url is configured */
       var cie = data && data.digital_id && data.digital_id.cie;
       if (!LEGAL_ENTITY && cie && cie.login_url && cie.login_url !== '#' && cie.login_url !== '') {
-        var tabCie = document.getElementById('tab-cie');
-        var btnCie = document.getElementById('cie-login-btn');
-        if (tabCie) tabCie.style.display = '';
-        if (btnCie) btnCie.href = cie.login_url;
+        ssoEnable('cie', cie.login_url);
       }
 
       /* eIDAS tab — show only if login_url is configured */
       var eidas = data && data.digital_id && data.digital_id.eidas;
       if (!LEGAL_ENTITY && eidas && eidas.login_url && eidas.login_url !== '') {
-        var tabEidas = document.getElementById('tab-eidas');
-        var btnEidas = document.getElementById('eidas-login-btn');
-        if (tabEidas) tabEidas.style.display = '';
-        if (btnEidas) btnEidas.href = eidas.login_url;
+        ssoEnable('eidas', eidas.login_url);
       }
 
       /* IT-Wallet tab — login_url configurato; in modalita test solo da /verifica o client con IdP di test */
       var itw = data && data.digital_id && data.digital_id.itwallet;
       if (itw && itw.login_url && !LEGAL_ENTITY && (!itw.test_only || VERIFICA)) {
-        var tabItw = document.getElementById('tab-itwallet');
-        var btnItw = document.getElementById('itwallet-login-btn');
-        if (tabItw) tabItw.style.display = '';
-        if (btnItw) btnItw.href = itw.login_url;
+        ssoEnable('itwallet', itw.login_url);
       }
+
+      ssoSyncTabs();
 
       /* Footer links */
       var f = data && data.footer;
