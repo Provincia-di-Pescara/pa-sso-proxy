@@ -295,6 +295,9 @@ jobs:
           subject-name: ${{ env.IMG }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+          # niente "linked artifacts" dell'org: lo storage record vorrebbe
+          # artifact-metadata: write e fallisce ("no artifacts found") con 4 warning
+          create-storage-record: false
 
       # actions/attest-sbom è deprecata ("please use actions/attest instead"):
       # actions/attest accetta gli stessi input (sbom-path).
@@ -305,6 +308,7 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           sbom-path: sbom.cdx.json
           push-to-registry: true
+          create-storage-record: false
 
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
