@@ -47,5 +47,6 @@ def test_itwallet_tab_logic(html):
     assert "itw.login_url" in block
     assert "!LEGAL_ENTITY" in block
     assert "(!itw.test_only || VERIFICA)" in block
-    assert "tab-itwallet" in block
-    assert "itwallet-login-btn" in block
+    # ssoEnable mostra tab-itwallet/panel-itwallet e imposta itwallet-login-btn
+    assert "ssoEnable('itwallet', itw.login_url)" in block
+    assert "function ssoEnable(name, url)" in html
