@@ -49,6 +49,7 @@
   "error.title.generic": "We could not complete the sign-in",
   "error.button.retry": "Try to sign in again",
   "error.button.cancel": "Cancel",
+  "error.button.back_to_app": "Back to the application",
 
   "error.spid.19": "Authentication failed after repeated submission of wrong credentials",
   "error.spid.19.troubleshoot": "Enter the correct credentials",
@@ -77,6 +78,8 @@
   "error.itwallet_test_only.troubleshoot": "Sign in with SPID or CIE, or contact the organisation.",
   "error.eidas_not_enabled": "eIDAS login is not enabled.",
   "error.eidas_not_enabled.troubleshoot": "This service does not allow login through the eIDAS node. Go back to the service and sign in with SPID or CIE.",
+  "error.oidc.request_reused": "This sign-in link has already been used.",
+  "error.oidc.request_reused.troubleshoot": "You may have reopened it from your history or from an old tab. Go back to the application and sign in again from there.",
 
   "error.cie.cancelled": "You cancelled the sign-in with CIE.",
   "error.cie.timeout": "The time allowed for authentication has expired. Please try again.",

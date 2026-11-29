@@ -49,6 +49,7 @@
   "error.title.generic": "Non è stato possibile completare l'accesso",
   "error.button.retry": "Riprova ad accedere",
   "error.button.cancel": "Annulla",
+  "error.button.back_to_app": "Torna all'applicativo",
 
   "error.spid.19": "Autenticazione fallita per ripetuta sottomissione di credenziali errate",
   "error.spid.19.troubleshoot": "Inserire credenziali corrette",
@@ -77,6 +78,8 @@
   "error.itwallet_test_only.troubleshoot": "Accedi con SPID o CIE, oppure contatta l'ente.",
   "error.eidas_not_enabled": "L'accesso con eIDAS non è attivo.",
   "error.eidas_not_enabled.troubleshoot": "Questo servizio non consente l'accesso tramite il nodo eIDAS. Torna al servizio e accedi con SPID o CIE.",
+  "error.oidc.request_reused": "Questo collegamento di accesso è già stato usato.",
+  "error.oidc.request_reused.troubleshoot": "Forse l'hai riaperto dalla cronologia o da una scheda già aperta. Torna all'applicativo e accedi di nuovo da lì.",
 
   "error.cie.cancelled": "Hai annullato l'operazione di accesso con CIE.",
   "error.cie.timeout": "Il tempo a disposizione per autenticarsi è scaduto. Riprova.",

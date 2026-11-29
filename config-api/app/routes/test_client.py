@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models import EnteSettings, OIDCClient
 from app.satosa_generator import generate_and_write
+from app.routes.verifica import STATE_LOST_MESSAGE
 from app.satosa_reload import reload_satosa
 
 router = APIRouter()
@@ -212,7 +213,8 @@ async def test_client_callback(request: Request, db: AsyncSession = Depends(get_
         _store_put(request, "test_result", {
             "success": False,
             "error": "state_mismatch",
-            "error_description": f"State atteso: {saved_state!r}, ricevuto: {state!r}",
+            "error_description": (STATE_LOST_MESSAGE if not saved_state
+                                  else f"State atteso: {saved_state!r}, ricevuto: {state!r}"),
         })
         return RedirectResponse("/admin/test-client/result", status_code=302)
 

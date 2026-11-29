@@ -49,6 +49,7 @@
   "error.title.generic": "Die Anmeldung konnte nicht abgeschlossen werden",
   "error.button.retry": "Erneut anmelden",
   "error.button.cancel": "Abbrechen",
+  "error.button.back_to_app": "Zurück zur Anwendung",
 
   "error.spid.19": "Authentifizierung nach wiederholter Eingabe falscher Zugangsdaten fehlgeschlagen",
   "error.spid.19.troubleshoot": "Geben Sie die richtigen Zugangsdaten ein",
@@ -77,6 +78,8 @@
   "error.itwallet_test_only.troubleshoot": "Melden Sie sich mit SPID oder CIE an oder wenden Sie sich an die Behörde.",
   "error.eidas_not_enabled": "Die Anmeldung mit eIDAS ist nicht aktiviert.",
   "error.eidas_not_enabled.troubleshoot": "Dieser Dienst erlaubt keine Anmeldung über den eIDAS-Knoten. Kehren Sie zum Dienst zurück und melden Sie sich mit SPID oder CIE an.",
+  "error.oidc.request_reused": "Dieser Anmeldelink wurde bereits verwendet.",
+  "error.oidc.request_reused.troubleshoot": "Möglicherweise haben Sie ihn aus dem Verlauf oder einem alten Tab erneut geöffnet. Kehren Sie zur Anwendung zurück und melden Sie sich dort erneut an.",
 
   "error.cie.cancelled": "Sie haben die Anmeldung mit der CIE abgebrochen.",
   "error.cie.timeout": "Die für die Authentifizierung verfügbare Zeit ist abgelaufen. Bitte versuchen Sie es erneut.",

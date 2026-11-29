@@ -68,7 +68,10 @@ _OIDC_FRONTEND_EXT_CLASS = "oidc_frontend_ext.OIDCFrontendWithEndSession"
 #   a config-api (/internal/scope-rejected) per l'avviso in dashboard
 # - end_session_endpoint nel discovery + RP-initiated logout, con redirect
 #   solo verso l'origine di una redirect_uri registrata (prima: open redirect)
+# - richiesta di login già completata (es. riaperta dalla cronologia): pagina
+#   d'errore del proxy subito, invece di rifare SPID/CIE e fallire sul client
 _OIDC_FRONTEND_EXT_PY = '''\
+import hashlib
 import json
 import logging
 import os
@@ -173,6 +176,41 @@ def _origin(uri):
     return (parts.scheme, parts.hostname.lower(), port)
 
 
+# Richieste di login già portate a termine (codice consegnato al client).
+DONE_PREFIX = "oidc:done:"
+DONE_TTL = 7 * 24 * 3600
+# Client interni: "torna all'applicativo" = pagina di partenza, non la radice
+START_PAGES = {"__spid_verifica__": "/verifica", "__admin_test__": "/admin/test-client"}
+
+
+def request_fingerprint(request):
+    """Impronta di una richiesta di autorizzazione, o None se non è
+    riconoscibile: servono state e almeno uno tra code_challenge e nonce
+    (casuali a ogni tentativo). Un client con state fisso e senza PKCE/nonce
+    produrrebbe la stessa impronta a ogni login legittimo."""
+    def get(key):
+        return _single(request.get(key)) or ""
+    if not get("state") or not (get("code_challenge") or get("nonce")):
+        return None
+    parts = [get(k) for k in ("client_id", "state", "redirect_uri", "code_challenge", "nonce")]
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
+
+
+def back_to_app_url(client_id, redirect_uri, clients):
+    """Pagina a cui rimandare l'utente: solo se redirect_uri è registrata per
+    il client (mai un redirect verso un indirizzo arbitrario)."""
+    client = clients.get(client_id) if client_id else None
+    if not client or redirect_uri not in (client.get("redirect_uris") or []):
+        return None
+    origin = _origin(redirect_uri)
+    if origin is None:
+        return None
+    scheme, host, port = origin
+    default = 443 if scheme == "https" else 80
+    base = "{}://{}{}".format(scheme, host, "" if port == default else ":{}".format(port))
+    return base + START_PAGES.get(client_id, "/")
+
+
 def logout_redirect_allowed(uri, clients):
     """True se `uri` ha la stessa origine di una redirect_uri registrata."""
     target = _origin(uri)
@@ -193,8 +231,73 @@ class OIDCFrontendWithEndSession(OpenIDConnectFrontend):
         url_map.append(("^{}/end_session$".format(self.name), self.end_session))
         return url_map
 
+    def _done_store(self):
+        """Redis del frontend (DB 1); None se non configurato o non disponibile."""
+        if getattr(self, "_done", None) is None:
+            db_uri = (getattr(self, "config", None) or {}).get("db_uri")
+            if not db_uri:
+                return None
+            try:
+                import redis
+                self._done = redis.Redis.from_url(db_uri)
+            except Exception as exc:
+                logger.warning("Registro richieste completate non disponibile: %s", exc)
+                return None
+        return self._done
+
+    def _already_completed(self, request):
+        fp = request_fingerprint(request)
+        store = self._done_store() if fp else None
+        if store is None:
+            return False
+        try:
+            return bool(store.exists(DONE_PREFIX + fp))
+        except Exception as exc:
+            # solo esperienza utente: senza Redis decide il client (state, code monouso)
+            logger.warning("Controllo richiesta già completata saltato: %s", exc)
+            return False
+
+    def _mark_completed(self, request):
+        fp = request_fingerprint(request)
+        store = self._done_store() if fp else None
+        if store is None:
+            return
+        try:
+            store.set(DONE_PREFIX + fp, b"1", nx=True, ex=DONE_TTL)
+        except Exception as exc:
+            logger.warning("Richiesta completata non registrata: %s", exc)
+
+    def handle_authn_response(self, context, internal_resp):
+        try:
+            auth_req = self._get_authn_request_from_state(context.state)
+            original = auth_req.to_dict() if hasattr(auth_req, "to_dict") else dict(auth_req)
+        except Exception:
+            original = None
+        response = super().handle_authn_response(context, internal_resp)
+        if original:
+            self._mark_completed(original)
+        return response
+
     def handle_authn_request(self, context):
         request = context.request
+        if isinstance(request, dict) and self._already_completed(request):
+            from backends.proxy_errors import render_proxy_error
+            client_id = _single(request.get("client_id"))
+            logger.warning(
+                "Client %s: richiesta di login già completata (riaperta dalla cronologia?)",
+                client_id,
+            )
+            return render_proxy_error(
+                context,
+                {"message_key": "error.oidc.request_reused",
+                 "troubleshoot_key": "error.oidc.request_reused.troubleshoot"},
+                status="400 Bad Request",
+                cancel_url=back_to_app_url(
+                    client_id, _single(request.get("redirect_uri")), self.provider.clients
+                ),
+                cancel_label_key="error.button.back_to_app",
+                hide_retry=True,
+            )
         if isinstance(request, dict):
             client_id = _single(request.get("client_id"))
             client = self.provider.clients.get(client_id) if client_id else None
