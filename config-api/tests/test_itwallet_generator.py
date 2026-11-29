@@ -115,7 +115,7 @@ async def test_enabled_backend_yaml(base_db, tmp_path, monkeypatch):
 
     paths = {e["path"] for e in c["endpoints"].values()}
     assert paths == EXPECTED_PATHS
-    # jar-issuer di pyeudiw 2.9.0 pubblica metadata_jwks così com'è (chiavi private)
+    # jar_issuer non serve col trust federation (e non va attivato con pyeudiw < 2.10.0)
     assert "jar_issuer" not in c["endpoints"]
 
     assert c["authorization"]["scopes"] == ["urn:it-wallet:eid:1"]

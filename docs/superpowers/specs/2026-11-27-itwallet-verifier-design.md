@@ -184,8 +184,8 @@ Se `itwallet_config.enabled` e completo:
 - scrive `/satosa-conf/itwallet_backend.yaml` (nome backend `OpenID4VP`, modulo
   `pyeudiw.satosa.backends.openid4vp.openid4vp.OpenID4VPBackend`), costruito da zero da
   config-api (non copiando l'esempio upstream): endpoint upstream (`/pre-request`,
-  `/request-uri`, `/response-uri`, `/status`, `/redirect-uri`; niente `jar_issuer`: in pyeudiw
-  2.9.0 pubblica le chiavi private),
+  `/request-uri`, `/response-uri`, `/status`, `/redirect-uri`; niente `jar_issuer`: non serve col
+  trust `federation`, e non va attivato con pyeudiw < 2.10.0),
   `authorization` (`haip-vp`, scope `urn:it-wallet:eid:1`, `direct_post.jwt`), DCQL con
   **un solo `claim_set` che include `tax_id_code`**, `metadata` verifier, trust solo
   `federation` (TA, authority hints, trust mark, jwks federazione), `storage` = classi del
@@ -225,7 +225,7 @@ Spento: niente file backend (rimosso se presente), niente modulo, niente voce ro
 ### 8. nginx
 
 - ~~Rewrite path-insertion `/.well-known/jar-issuer/OpenID4VP`~~: rimossa (endpoint
-  `jar_issuer` non configurato, pyeudiw 2.9.0 vi pubblica le chiavi private).
+  `jar_issuer` non configurato).
 - `/OpenID4VP/*` sotto il rate limit `sso` esistente (location `/`); la `response-uri`
   riceve POST dal wallet (server-to-server) e lo `status` è interrogato dal browser in
   polling: verificare che `burst` regga il polling.

@@ -82,12 +82,11 @@ Nessun SLA trovato nella documentazione.
   `openid_federation:https://<host>/OpenID4VP` (comportamento di pyeudiw,
   identico allo spike di laboratorio). **Da verificare con IPZS durante
   l'onboarding** se il prefisso è accettato.
-- **SICUREZZA - endpoint `jar_issuer`**: in pyeudiw 2.9.0 l'endpoint
-  `jar_issuer` pubblica `metadata_jwks` comprensivo della parte privata `d`.
-  Non è configurato di proposito. Non riattivarlo senza una sottoclasse che
-  esponga solo la parte pubblica. Segnalazione upstream da aprire. Nessuna
-  regola nginx `/.well-known/jar-issuer/...`: va aggiunta solo insieme a un
-  endpoint sicuro.
+- **Endpoint `jar_issuer`**: non configurato, perché col trust `federation`
+  il wallet non lo usa. Con pyeudiw < 2.10.0 non va attivato in nessun caso
+  (aggiornare prima l'immagine base). Nessuna regola nginx
+  `/.well-known/jar-issuer/...`: va aggiunta solo se un giorno l'endpoint
+  servirà davvero.
 - Il codice fiscale arriva come `TINIT-<CF>` dal claim `tax_id_code`
   (opzionale nel DCQL del verifier): gli applicativi lo ricevono in
   `fiscal_number` come lista a un elemento.
