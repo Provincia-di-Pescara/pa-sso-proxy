@@ -9,10 +9,9 @@ v3.9.0, provato end-to-end con un wallet nello spike), con queste differenze vol
 - storage su redis DB 3 con le classi nostre (`backends.itwallet.itwallet_storage`),
   niente MongoDB;
 - DCQL con un solo `claim_set` (CF obbligatorio);
-- nessun endpoint `jar_issuer`: in pyeudiw 2.9.0 `JarIssuerMetadataHandler`
-  restituisce `metadata_jwks` così com'è, cioè con le parti private delle chiavi;
-  col solo trust `federation` il wallet non lo usa;
-- `ui.error_template`/`ui.error_url`: non letti da pyeudiw 2.9.0.
+- nessun endpoint `jar_issuer`: col solo trust `federation` il wallet non lo
+  usa; non va attivato con pyeudiw < 2.10.0;
+- `ui.error_template`/`ui.error_url`: non letti da pyeudiw (2.9.0/2.10.0).
 """
 import base64
 import copy

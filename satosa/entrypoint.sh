@@ -155,6 +155,8 @@ mkdir -p /satosa-conf/locales
 # uWSGI espone solo CONTENT_TYPE (CGI) -> KeyError/500 sul POST response-uri. La regola va PRIMA
 # di quella con `last:`, che chiude il routing per ogni altro path.
 # (segnalazione upstream: https://github.com/italia/eudi-wallet-it-python/issues/560)
+# Da pyeudiw 2.10.0 il KeyError non c'è più (header assente = controllo saltato): la regola
+# resta perché così il controllo `application/x-www-form-urlencoded` viene applicato.
 exec uwsgi \
     --chdir /satosa_proxy \
     --wsgi-file "/satosa_proxy/wsgi_sentry.py" \
