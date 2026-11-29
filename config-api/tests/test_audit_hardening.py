@@ -111,6 +111,8 @@ async def test_verifica_callback_without_session_state_rejected(app_admin):
         r = await c.get("/verifica/callback?code=abc")
     assert r.status_code == 200
     assert "state_mismatch" in r.text
+    assert "ripeti l&#39;accesso" in r.text or "ripeti l'accesso" in r.text
+    assert "State atteso" not in r.text
 
 
 # --- F3: mai l'hash come secret ------------------------------------------------

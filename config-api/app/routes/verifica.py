@@ -16,6 +16,13 @@ from app.database import get_db
 from app.jinja_templates import templates
 from app.models import EnteSettings, SpidIdP
 
+# Callback senza state in sessione: di solito un vecchio link di accesso
+# riaperto dalla cronologia o una sessione scaduta, non un attacco.
+STATE_LOST_MESSAGE = (
+    "Sessione di accesso scaduta o collegamento già usato "
+    "(forse riaperto dalla cronologia): ripeti l'accesso."
+)
+
 router = APIRouter()
 
 VERIFICA_CLIENT_ID = "__spid_verifica__"
@@ -168,7 +175,8 @@ async def verifica_callback(request: Request, db: AsyncSession = Depends(get_db)
         return templates.TemplateResponse(request, "verifica/result.html.j2", {
             "success": False,
             "error": "state_mismatch",
-            "error_description": f"State atteso: {saved_state!r}, ricevuto: {state!r}",
+            "error_description": (STATE_LOST_MESSAGE if not saved_state
+                                  else f"State atteso: {saved_state!r}, ricevuto: {state!r}"),
             "settings": settings,
         })
 

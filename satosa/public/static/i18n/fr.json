@@ -49,6 +49,7 @@
   "error.title.generic": "La connexion n'a pas pu être effectuée",
   "error.button.retry": "Réessayer de se connecter",
   "error.button.cancel": "Annuler",
+  "error.button.back_to_app": "Retour à l'application",
 
   "error.spid.19": "Échec de l'authentification suite à la saisie répétée d'identifiants erronés",
   "error.spid.19.troubleshoot": "Saisissez des identifiants corrects",
@@ -77,6 +78,8 @@
   "error.itwallet_test_only.troubleshoot": "Connectez-vous avec SPID ou CIE, ou contactez l'organisme.",
   "error.eidas_not_enabled": "La connexion eIDAS n'est pas activée.",
   "error.eidas_not_enabled.troubleshoot": "Ce service ne permet pas la connexion via le nœud eIDAS. Retournez au service et connectez-vous avec SPID ou CIE.",
+  "error.oidc.request_reused": "Ce lien de connexion a déjà été utilisé.",
+  "error.oidc.request_reused.troubleshoot": "Vous l'avez peut-être rouvert depuis l'historique ou un ancien onglet. Retournez à l'application et reconnectez-vous depuis celle-ci.",
 
   "error.cie.cancelled": "Vous avez annulé la connexion avec la CIE.",
   "error.cie.timeout": "Le délai accordé pour l'authentification a expiré. Veuillez réessayer.",

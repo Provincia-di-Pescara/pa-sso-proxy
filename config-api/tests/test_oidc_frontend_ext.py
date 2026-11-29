@@ -43,8 +43,46 @@ class _SeeOther(_Resp):
 
 
 class _BaseFrontend:
+    name = "OIDC"
+
     def handle_authn_request(self, context):
         return ("super", dict(context.request))
+
+    def _get_authn_request_from_state(self, state):
+        return dict(state[self.name]["oidc_request"])
+
+    def handle_authn_response(self, context, internal_resp):
+        if internal_resp == "boom":
+            raise RuntimeError("authorize failed")
+        del context.state[self.name]
+        return _SeeOther("https://app.example.it/cb?code=x")
+
+
+class _FakeRedis:
+    def __init__(self, fail=False):
+        self.data, self.calls, self.fail = {}, [], fail
+
+    def exists(self, key):
+        if self.fail:
+            raise ConnectionError("redis down")
+        return int(key in self.data)
+
+    def set(self, key, value, nx=False, ex=None):
+        if self.fail:
+            raise ConnectionError("redis down")
+        self.calls.append((key, nx, ex))
+        if nx and key in self.data:
+            return None
+        self.data[key] = value
+        return True
+
+
+_RENDERED = []
+
+
+def _render_proxy_error(context, error, status="403", **kw):
+    _RENDERED.append({"error": error, "status": status, **kw})
+    return _Resp(message="error-page", status=status)
 
 
 @pytest.fixture
@@ -56,10 +94,14 @@ def ext(tmp_path, monkeypatch):
     fe.OpenIDConnectFrontend = _BaseFrontend
     resp = types.ModuleType("satosa.response")
     resp.SeeOther, resp.Response = _SeeOther, _Resp
+    perr = types.ModuleType("backends.proxy_errors")
+    perr.render_proxy_error = _render_proxy_error
+    _RENDERED.clear()
     for name, mod in {
         "oic": oic, "oic.oic": oic_oic, "satosa": types.ModuleType("satosa"),
         "satosa.frontends": types.ModuleType("satosa.frontends"),
         "satosa.frontends.openid_connect": fe, "satosa.response": resp,
+        "backends": types.ModuleType("backends"), "backends.proxy_errors": perr,
     }.items():
         monkeypatch.setitem(sys.modules, name, mod)
     path = tmp_path / "oidc_frontend_ext.py"
@@ -233,3 +275,110 @@ def test_end_session_open_redirect_blocked(ext):
     r = fe.end_session(_ctx(post_logout_redirect_uri=["https://app.example.it/bye"]))
     assert r.status == "303 See Other" and r.location == "https://app.example.it/bye"
     assert fe.end_session(_ctx()).status == "200 OK"
+
+
+# --- richiesta di login già completata (riaperta dalla cronologia) ------------
+
+REQ = {
+    "client_id": "app-min", "response_type": "code", "scope": "openid",
+    "redirect_uri": "https://app.example.it/cb", "state": "s-1",
+    "code_challenge": "cc-1", "code_challenge_method": "S256",
+}
+
+
+def _done_frontend(ext, store=None, clients=None):
+    fe = _frontend(ext)
+    if clients is not None:
+        fe.provider = types.SimpleNamespace(clients=clients)
+    fe._done = store if store is not None else _FakeRedis()
+    return fe
+
+
+def _complete(fe, req):
+    ctx = types.SimpleNamespace(request=None, state={"OIDC": {"oidc_request": dict(req)}})
+    return fe.handle_authn_response(ctx, "internal")
+
+
+def test_completed_request_marked_once_with_ttl(ext):
+    fe = _done_frontend(ext)
+    r = _complete(fe, REQ)
+    assert r.status == "303 See Other"
+    (key, nx, ex), = fe._done.calls
+    assert key.startswith("oidc:done:") and nx is True and ex == 7 * 24 * 3600
+    assert "s-1" not in key  # impronta, non i valori in chiaro
+
+
+def test_failed_response_not_marked(ext):
+    fe = _done_frontend(ext)
+    ctx = types.SimpleNamespace(request=None, state={"OIDC": {"oidc_request": dict(REQ)}})
+    with pytest.raises(RuntimeError):
+        fe.handle_authn_response(ctx, "boom")
+    assert fe._done.data == {}
+
+
+def test_reused_request_shows_error_page_before_discovery(ext):
+    fe = _done_frontend(ext)
+    _complete(fe, REQ)
+    r = fe.handle_authn_request(_ctx(**{k: [v] for k, v in REQ.items()}))
+    assert r.message == "error-page" and r.status == "400 Bad Request"
+    page, = _RENDERED
+    assert page["error"]["message_key"] == "error.oidc.request_reused"
+    assert page["error"]["troubleshoot_key"] == "error.oidc.request_reused.troubleshoot"
+    assert page["cancel_url"] == "https://app.example.it/"
+    assert page["cancel_label_key"] == "error.button.back_to_app"
+    assert page["hide_retry"] is True
+
+
+def test_new_attempt_same_client_not_blocked(ext):
+    fe = _done_frontend(ext)
+    _complete(fe, REQ)
+    r = fe.handle_authn_request(_ctx(**dict(REQ, state="s-2", code_challenge="cc-2")))
+    assert r[0] == "super" and not _RENDERED
+
+
+@pytest.mark.parametrize("drop", [("code_challenge", "code_challenge_method"), ("state",)])
+def test_requests_without_random_parts_not_checked(ext, drop):
+    """state fisso senza PKCE/nonce: due login legittimi sarebbero identici."""
+    req = {k: v for k, v in REQ.items() if k not in drop}
+    fe = _done_frontend(ext)
+    _complete(fe, req)
+    assert fe._done.data == {}
+    assert fe.handle_authn_request(_ctx(**req))[0] == "super"
+
+
+def test_nonce_alone_is_enough(ext):
+    req = {k: v for k, v in REQ.items() if not k.startswith("code_challenge")}
+    req["nonce"] = "n-1"
+    fe = _done_frontend(ext)
+    _complete(fe, req)
+    assert fe.handle_authn_request(_ctx(**req)).status == "400 Bad Request"
+
+
+def test_redis_down_fails_open(ext):
+    fe = _done_frontend(ext, store=_FakeRedis(fail=True))
+    assert _complete(fe, REQ).status == "303 See Other"
+    assert fe.handle_authn_request(_ctx(**REQ))[0] == "super"
+
+
+def test_no_store_configured_skips_check(ext):
+    fe = _frontend(ext)  # niente db_uri nei test esistenti
+    assert _complete(fe, REQ).status == "303 See Other"
+    assert fe.handle_authn_request(_ctx(**REQ))[0] == "super"
+
+
+@pytest.mark.parametrize("client_id,redirect_uri,expected", [
+    ("__spid_verifica__", "https://sso.example.it/verifica/callback", "https://sso.example.it/verifica"),
+    ("__admin_test__", "https://sso.example.it/admin/test-client/callback", "https://sso.example.it/admin/test-client"),
+    ("app-profile", "https://b.example.it:8443/x", "https://b.example.it:8443/"),
+    ("app-min", "https://evil.example/cb", None),          # redirect_uri non registrata
+    ("unknown", "https://app.example.it/cb", None),        # client sconosciuto
+])
+def test_back_to_app_only_for_registered_redirect_uri(ext, client_id, redirect_uri, expected):
+    clients = dict(CLIENTS)
+    clients["__spid_verifica__"] = {"redirect_uris": ["https://sso.example.it/verifica/callback"]}
+    clients["__admin_test__"] = {"redirect_uris": ["https://sso.example.it/admin/test-client/callback"]}
+    fe = _done_frontend(ext, clients=clients)
+    req = dict(REQ, client_id=client_id, redirect_uri=redirect_uri)
+    _complete(fe, req)
+    assert fe.handle_authn_request(_ctx(**req)).status == "400 Bad Request"
+    assert _RENDERED[-1]["cancel_url"] == expected
