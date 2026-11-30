@@ -13,7 +13,7 @@ bcrypt==5.0.0
 cryptography==50.0.2
 httpx==0.28.1
 apscheduler==3.11.3
-PyYAML==6.0.3
+PyYAML==6.0.4
 sentry-sdk[fastapi]==2.75.0
 defusedxml==0.7.1
 # Firma XML del metadata aggregato SPID (verifica col certificato AgID pinnato).
