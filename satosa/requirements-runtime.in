@@ -4,4 +4,4 @@
 redis==8.1.0
 sentry-sdk==2.75.0
 # Fix GHSA-6q48-6c7w-9gw2 (CRITICAL) sulla copia 2026.4.22 del venv upstream.
-certifi==2026.10.23
+certifi==2026.11.20
