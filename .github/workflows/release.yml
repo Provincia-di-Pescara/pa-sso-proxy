@@ -48,7 +48,7 @@ concurrency:
 
 env:
   IMAGE_BASE: ghcr.io/provincia-di-pescara/pa-sso-proxy
-  TRIVY_VERSION: v0.76.2
+  TRIVY_VERSION: v0.77.0
 
 jobs:
   setup:
