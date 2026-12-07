@@ -1348,9 +1348,9 @@ pygments==2.21.0 \
     --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9 \
     --hash=sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c
     # via pytest
-pyotp==2.12.1 \
-    --hash=sha256:2f65978d0a0afe5588ec960c810cbb974ba1957ffbf29775d8d4e1b2d4b8984c \
-    --hash=sha256:8d0c4192f3c5d1b1a8792df23b9d8acbb7e70abd2b160962af55c5700edbd236
+pyotp==2.12.2 \
+    --hash=sha256:1ab818c7b7c2d736af87e617fde7b83851b8e895d242c869db80ee96e98d5b81 \
+    --hash=sha256:6d581512da252dfda3e9099b8d870469f181e736c2f6320d5253eb00d334dc09
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -1593,9 +1593,9 @@ urllib3==2.8.0 \
     # via
     #   -c requirements.txt
     #   sentry-sdk
-uvicorn==0.54.0 \
-    --hash=sha256:505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf \
-    --hash=sha256:a2e33cbfaa0306f8e6b0c13e0cb89d7d7a2da3e62b90c66e18c33d9807b28620
+uvicorn==0.55.0 \
+    --hash=sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c \
+    --hash=sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d
     # via
     #   -c requirements.txt
     #   -r requirements.in
