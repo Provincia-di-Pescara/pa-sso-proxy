@@ -1179,9 +1179,9 @@ pydantic-core==2.50.2 \
     --hash=sha256:f81df206b937d0dca5efb38c25fc99037d82dbcd3740e34c3f81997d2322ac1c \
     --hash=sha256:fd9aa71a800c87c0f7ab53fa38009169a23a82c685989626ca74a4bd483e1b67
     # via pydantic
-pyotp==2.12.2 \
-    --hash=sha256:1ab818c7b7c2d736af87e617fde7b83851b8e895d242c869db80ee96e98d5b81 \
-    --hash=sha256:6d581512da252dfda3e9099b8d870469f181e736c2f6320d5253eb00d334dc09
+pyotp==2.12.3 \
+    --hash=sha256:54ee3cade7d64d0dbc3a141a296b9a106c99066487a92e4af4151fc3999d4912 \
+    --hash=sha256:95d8c9b14185fea053f5ef3efa6d3269645ffe4e25a4575fcb9f684f43a4c236
     # via -r requirements.in
 python-dotenv==1.2.4 \
     --hash=sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc \
