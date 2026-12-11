@@ -535,7 +535,6 @@ fastapi==0.165.1 \
     # via
     #   -c requirements.txt
     #   -r requirements.in
-    #   sentry-sdk
 greenlet==3.5.6 \
     --hash=sha256:0616b8f878098c5681fd8f0dc92d887551717402342a70f0abcbfea5f5ad8a44 \
     --hash=sha256:06c0e933290fba8ffe53ead4ae1b8044b0e9754b75cebf381aa2bc3e50d82fac \
@@ -1492,9 +1491,9 @@ segno==1.6.6 \
     # via
     #   -c requirements.txt
     #   -r requirements.in
-sentry-sdk==2.77.0 \
-    --hash=sha256:23ae3aa73b440ad45f335a7e10218df73dce1a951d6e2743da7a03ad1f173870 \
-    --hash=sha256:994e09dc433129323511c424c31f6f1a3c7ae2950c7b224d3cdea85d7b20d11e
+sentry-sdk==3.0.1 \
+    --hash=sha256:f70e3b7e789e2bfbb8d5614615037ab73303647aa7f782cc442452c6289696d7 \
+    --hash=sha256:feb0c131d2e497842e968f13363ef5f065f61d2517be005328766bc00e28e4b8
     # via
     #   -c requirements.txt
     #   -r requirements.in
