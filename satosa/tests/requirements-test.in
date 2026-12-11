@@ -1,7 +1,7 @@
 # Dipendenze dei test plugin satosa (job host e container). Lock con hash:
 # requirements-test.txt (scripts/compile-requirements.sh).
 fakeredis>=2.41.0
-hypothesis>=6.170.27
+hypothesis>=6.170.28
 pydantic>=2.14.4
 redis>=8.2.0
 pytest>=9.1.1
