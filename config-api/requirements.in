@@ -1,6 +1,6 @@
 # Dipendenze dirette di runtime. Il lock con hash (requirements.txt, usato dal
 # Dockerfile con --require-hashes) si rigenera con scripts/compile-requirements.sh.
-fastapi==0.165.0
+fastapi==0.165.1
 uvicorn[standard]==0.55.0
 sqlalchemy[asyncio]==2.1.9
 asyncpg==0.32.0
@@ -17,7 +17,7 @@ PyYAML==6.0.4
 sentry-sdk[fastapi]==2.77.0
 defusedxml==0.7.1
 # Firma XML del metadata aggregato SPID (verifica col certificato AgID pinnato).
-signxml==5.3.1
-pyotp==2.12.3
+signxml==5.4.0
+pyotp==2.12.4
 segno==1.6.6
 
