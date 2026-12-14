@@ -14,7 +14,7 @@ cryptography==50.0.2
 httpx==0.29.0
 apscheduler==3.11.3
 PyYAML==6.0.4
-sentry-sdk[fastapi]==2.77.0
+sentry-sdk[fastapi]==3.0.1
 defusedxml==0.7.1
 # Firma XML del metadata aggregato SPID (verifica col certificato AgID pinnato).
 signxml==5.4.0
