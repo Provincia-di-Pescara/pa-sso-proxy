@@ -121,6 +121,8 @@ async def test_enabled_backend_yaml(base_db, tmp_path, monkeypatch):
     assert c["authorization"]["scopes"] == ["urn:it-wallet:eid:1"]
     assert c["authorization"]["response_mode"] == "direct_post.jwt"
     assert c["authorization"]["url_scheme"] == "haip-vp"
+    # iss del request object senza prefisso openid_federation: (libreria wallet IO)
+    assert c["authorization"]["auth_iss_id"] == "https://proxy.ente.it/OpenID4VP"
 
     dcql = json.loads(c["duckle"]["dcql_query"])
     assert len(dcql["credentials"]) == 1
@@ -137,9 +139,13 @@ async def test_enabled_backend_yaml(base_db, tmp_path, monkeypatch):
 
     assert set(c["trust"]) == {"federation"}
     fed = c["trust"]["federation"]
-    assert fed["module"] == "pyeudiw.trust.handler.federation"
+    assert fed["module"] == "backends.itwallet"
+    assert fed["class"] == "ItWalletFederationHandler"
     fc = fed["config"]
     assert fc["client_id"] == "openid_federation:https://proxy.ente.it/OpenID4VP"
+    # iss/sub della entity configuration
+    assert fc["entity_id"] == "https://proxy.ente.it/OpenID4VP"
+    assert "iss" not in fc["federation_entity_metadata"]
     assert fc["authority_hints"] == [TA]
     assert fc["trust_anchors"] == {TA: []}
     assert fc["trust_marks"] == [{"id": "https://tm.example/id", "trust_mark": cfg.trust_mark}]
@@ -149,6 +155,10 @@ async def test_enabled_backend_yaml(base_db, tmp_path, monkeypatch):
     assert fc["metadata"]["client_id"] == "https://proxy.ente.it/OpenID4VP"
     assert fc["metadata"]["response_uris"] == ["https://proxy.ente.it/OpenID4VP/response-uri"]
     assert fc["metadata"]["logo_uri"] == "https://ente.it/logo.svg"
+    # IT-Wallet 1.3+: campi authorization_*_response_* rimossi (in 1.0 erano stringhe)
+    for metadata in (fc["metadata"], c["metadata"]):
+        assert not [k for k in metadata if k.startswith("authorization_")]
+        assert metadata["encrypted_response_enc_values_supported"] == ["A128GCM", "A256GCM"]
 
     assert c["network"]["httpc_params"]["connection"]["ssl"] is True
     assert c["response_code"]["sym_key"] == derived_secret("itwallet-response-code", 64)
@@ -318,7 +328,8 @@ async def test_incomplete_config_not_written(base_db, tmp_path, monkeypatch, cap
 # --- itwallet_ready (usato anche dal pannello) -------------------------------
 
 def _cfg(**kw):
-    base = dict(id=1, enabled=True, environment="collaudo", trust_anchor_url=TA, authority_hint_url=TA)
+    base = dict(id=1, enabled=True, environment="collaudo", trust_anchor_url=TA, authority_hint_url=TA,
+                logo_uri="https://ente.it/logo.svg")
     base.update(kw)
     return ItWalletConfig(**base)
 
@@ -354,6 +365,8 @@ def test_build_without_trust_anchor_publishes_empty_hints():
     ({"trust_anchor_url": "", "environment": "produzione"}, None, "trust anchor"),
     ({"environment": None}, None, "ambiente"),
     ({"environment": "boh"}, None, "ambiente"),
+    ({"logo_uri": None}, None, "logo"),
+    ({"logo_uri": "  "}, None, "logo"),
 ])
 def test_itwallet_ready_reasons(cfg_kw, drop, fragment):
     from app.itwallet_backend_config import itwallet_ready

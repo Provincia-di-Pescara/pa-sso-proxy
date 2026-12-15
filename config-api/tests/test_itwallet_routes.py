@@ -84,7 +84,8 @@ async def _add_keys(db_session, cfg: ItWalletConfig) -> dict[str, JwkKey]:
 
 async def _ready_config(db_session, **kw) -> ItWalletConfig:
     values = dict(id=1, enabled=False, environment="collaudo",
-                  trust_anchor_url="https://ta.example.org")
+                  trust_anchor_url="https://ta.example.org",
+                  logo_uri="https://ente.example.org/logo.svg")
     values.update(kw)
     cfg = ItWalletConfig(**values)
     db_session.add(cfg)

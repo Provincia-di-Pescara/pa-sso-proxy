@@ -11,7 +11,15 @@ v3.9.0, provato end-to-end con un wallet nello spike), con queste differenze vol
 - DCQL con un solo `claim_set` (CF obbligatorio);
 - nessun endpoint `jar_issuer`: col solo trust `federation` il wallet non lo
   usa; non va attivato con pyeudiw < 2.10.0;
-- `ui.error_template`/`ui.error_url`: non letti da pyeudiw (2.9.0/2.10.0).
+- `ui.error_template`/`ui.error_url`: non letti da pyeudiw (2.9.0/2.10.0);
+- `iss`/`sub` della entity configuration e `iss` del request object = entity ID
+  semplice (`entity_id` dell'`ItWalletFederationHandler` e
+  `authorization.auth_iss_id`): il prefisso `openid_federation:` resta solo nel
+  `client_id` OpenID4VP. La libreria del wallet IO rifiuta un `iss` col prefisso;
+- metadata del verifier come IT-Wallet 1.3+: niente
+  `authorization_encrypted_response_*`/`authorization_signed_response_alg`
+  (in 1.0 erano stringhe, pubblicati come array rompevano la cifratura della
+  risposta), `logo_uri` obbligatorio.
 """
 import base64
 import copy
@@ -106,6 +114,10 @@ def itwallet_ready(cfg, keys: dict | None) -> tuple[bool, str | None]:
     missing = _missing_keys(keys)
     if missing:
         return False, "chiavi mancanti: " + ", ".join(missing)
+    # IT-Wallet 1.3+: logo_uri obbligatorio nei metadata del verifier, senza il
+    # wallet li rifiuta.
+    if not (cfg.logo_uri or "").strip():
+        return False, "logo non impostato (obbligatorio nei metadata del verifier)"
     if not os.environ.get("SATOSA_HASH_SALT"):
         return False, "SATOSA_HASH_SALT non impostata: impossibile derivare i segreti"
     return True, None
@@ -179,9 +191,6 @@ def build_itwallet_backend(
         # Copia indipendente per ogni uso: FederationHandler modifica `jwks` sul posto.
         return {
             "application_type": "web",
-            "authorization_encrypted_response_alg": list(_ENC_ALG_SUPPORTED),
-            "authorization_encrypted_response_enc": list(_ENC_ENC_SUPPORTED),
-            "authorization_signed_response_alg": list(_SIG_ALG_SUPPORTED),
             "client_id": backend_url,
             "client_name": client_name,
             **({"logo_uri": cfg.logo_uri} if cfg.logo_uri else {}),
@@ -297,6 +306,7 @@ def build_itwallet_backend(
             "expiration_time": 2,
             "aud": "https://self-issued.me/v2",
             "response_mode": "direct_post.jwt",
+            "auth_iss_id": backend_url,
         },
         "duckle": {"dcql_query": dcql},
         "user_attributes": {
@@ -330,10 +340,11 @@ def build_itwallet_backend(
         },
         "trust": {
             "federation": {
-                "module": "pyeudiw.trust.handler.federation",
-                "class": "FederationHandler",
+                "module": "backends.itwallet",
+                "class": "ItWalletFederationHandler",
                 "config": {
                     "client_id": federation_client_id(hostname),
+                    "entity_id": backend_url,
                     "httpc_params": copy.deepcopy(httpc_params),
                     "cache_ttl": 0,
                     "entity_configuration_exp": 600,
@@ -344,7 +355,8 @@ def build_itwallet_backend(
                     "authority_hints": [authority_hint] if authority_hint else [],
                     # dict TA -> chiavi: FederationHandler fa `ta in trust_anchors` e
                     # `trust_anchors[ta]`; lista vuota = JWKS letto dalla entity
-                    # configuration del TA.
+                    # configuration del TA (ItWalletFederationHandler: il ramo
+                    # upstream in pyeudiw 2.15.0 fallisce sempre).
                     "trust_anchors": (
                         {trust_anchor: _trust_anchor_keys(cfg.trust_anchor_jwks)} if trust_anchor else {}
                     ),
