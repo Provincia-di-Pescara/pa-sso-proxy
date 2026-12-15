@@ -46,12 +46,40 @@ if sentry_dsn:
 
             return event
 
+        # sentry-sdk 3: `send_default_pii` non esiste più e i default di
+        # `data_collection` raccolgono corpi HTTP (risposte SAML con CF e dati
+        # anagrafici, richieste token con client secret), cookie, utente e
+        # variabili locali senza filtro. Raccogliamo il minimo (stessa scelta di
+        # config-api/app/sentry.py).
+        data_collection = {
+            "user_info": False,
+            "http_bodies": [],
+            "cookies": {"mode": "off"},
+            "url_query_params": {"mode": "off"},
+            "http_headers": {
+                "request": {"mode": "denylist", "terms": ["forwarded", "-ip", "remote-", "via", "-user", "cookie"]},
+            },
+            "graphql": {"document": False, "variables": False},
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+            "database_query_data": False,
+            "queues": False,
+            "stack_frame_variables": False,
+        }
+
+        from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger_for_events
+
         sentry_sdk.init(
             dsn=sentry_dsn,
             environment=sentry_env,
             traces_sample_rate=sample_rate,
             release=release,
             before_send=_drop_bot_scan_noise,
+            data_collection=data_collection,
+            # In 3 l'integrazione logging non è automatica e non crea eventi
+            # (event_level=None): quasi tutti gli errori SATOSA/SPID/CIE passano
+            # dai log. Niente "Sentry logs" (level=None).
+            integrations=[LoggingIntegration(event_level=logging.ERROR, level=None)],
         )
 
         # pysaml2 (saml2.sigver) logga a livello ERROR ogni tentativo di verifica
@@ -60,8 +88,8 @@ if sentry_dsn:
         # SPID completa comunque con successo. Questo genera issue Sentry rumorose
         # e non azionabili. Il fallimento reale (nessun cert valido) è già loggato
         # esplicitamente da spidsaml2.py (SignatureError) su un logger separato.
-        from sentry_sdk.integrations.logging import ignore_logger
-        ignore_logger("saml2.sigver")
+        # sentry-sdk 3: `ignore_logger` ora vale solo per i "Sentry logs".
+        ignore_logger_for_events("saml2.sigver")
 
         logger.info("[SATOSA] Sentry inizializzato con successo (environment=%s, release=%s)", sentry_env, release)
     except ImportError:
