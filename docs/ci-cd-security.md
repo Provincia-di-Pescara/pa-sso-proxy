@@ -23,17 +23,18 @@ Stato dell'allineamento alla baseline ComunicaPA
 | `ci-gate.yml` | PR, merge queue | aspetta tutti i run dello stesso SHA; unico required check |
 | `ci.yml` | PR (path), coda | pytest config-api (report HTML di copertura come artifact `coverage-*`, 7 giorni), pip-audit, smoke Alembic su postgres |
 | `satosa-tests.yml` | PR (path), coda | test host + test plugin nel container satosa (solo coda) |
-| `spid-e2e.yml` | PR/coda se cambia codice SPID/OIDC, settimanale (`:latest`) | login SPID end-to-end con spid-saml-check locale (AuthnRequest validata strict da spid-sp-test) |
+| `spid-e2e.yml` | PR/coda se cambia codice SPID/OIDC o dipendenze/Dockerfile config-api, settimanale (`:latest`) | login SPID end-to-end con spid-saml-check locale (AuthnRequest validata strict da spid-sp-test) |
 | `docker.yml` | coda, dispatch | build 3 immagini, smoke, Trivy (soglia assoluta + differenziale vs `:latest`, `scripts/trivy-diff.sh` preso dalla base della coda in `.base`, così la PR non può indebolire il gate che la giudica; `.trivyignore.yaml` resta quello della PR, visibile in review) — senza push |
 | `security.yml` | PR, coda, main, giornaliero | dependency-review, Trivy fs (vuln/segreti/misconfig), test autofix |
-| `security-autofix.yml` | giornaliero, Security fallito su main | PR di correzione pip HIGH/CRITICAL (SPID/CIE solo revisione manuale) |
-| `release.yml` | tag `v*`, giornaliero 03:30 UTC, dispatch | rebuild condizionato, push per digest, Trivy differenziale, SBOM, attestazioni (`attest-build-provenance` + `actions/attest` con `sbom-path`; `attest-sbom` è deprecata), firma cosign, smoke stack, tag `latest` |
+| `security-autofix.yml` | giornaliero, Security fallito su main | PR di correzione pip HIGH/CRITICAL (SPID/CIE solo revisione manuale; `cryptography` in config-api automatica) |
+| `release.yml` | tag `v*`, giornaliero 03:30 UTC, dispatch | rebuild condizionato, push per digest, Trivy differenziale, SBOM, attestazioni (`attest-build-provenance` + `actions/attest` con `sbom-path`; `attest-sbom` è deprecata), firma cosign, smoke stack con login SPID end-to-end (sempre, anche nei rebuild per patch OS), tag `latest` solo dal tag stabile più alto; pubblica solo da `main` o tag `v*` (altri branch solo `dry_run`) |
 | `security-alerts.yml` | giornaliero | issue + fallimento se alert code scanning high/critical aperti |
 | `ghcr-cleanup.yml` | settimanale | digest orfani (report, cancellazione con `GHCR_CLEANUP_DELETE`) |
 | `tool-version-check.yml` | settimanale (lunedì) | Trivy: PR di aggiornamento (token GitHub App, permesso `workflows`, dopo 3 giorni, mai auto-merge); pip-audit: issue `toolchain` dopo 7 giorni |
 | `upstream-check.yml` | settimanale | issue per nuove release di iam-proxy-italia |
 | `agid-cert-check.yml` | giornaliero + PR che toccano il PEM | issue (label `spid-registry`) se il certificato che firma l'aggregato SPID non è più quello pinnato o scade entro 90 giorni |
-| `dependabot-automerge.yml` | PR dependabot | auto-merge patch/minor solo se la PR ha solo commit dependabot verificati e file dell'ecosistema aggiornato (altrimenti auto-merge tolto); revisione manuale per major e librerie SPID/CIE |
+| `dependabot-automerge.yml` | PR dependabot | auto-merge patch/minor solo se la PR ha solo commit dependabot verificati e file dell'ecosistema aggiornato (altrimenti auto-merge tolto); auto-merge anche per i bump solo-digest delle immagini (stesso tag, ogni riga identica tolto `@sha256:`); revisione manuale per major, cambio tag Python, librerie SPID/CIE (`cryptography` solo fuori da config-api) e `iam-proxy-italia` |
+| `requeue-green-prs.yml` | fine CI gate di una PR, ogni ora, dispatch | accoda le PR con auto-merge attivo, check verdi, `CLEAN` ma fuori coda (`scripts/security/requeue.py`, max 1 rientro dopo check falliti); token GitHub App, nessun checkout della PR |
 | `scorecard.yml` | settimanale, main | OpenSSF Scorecard |
 
 Ogni workflow: permessi minimi a livello di job, `persist-credentials: false`,

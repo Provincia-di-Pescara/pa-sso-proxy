@@ -13,10 +13,18 @@ name: Release
 #                sui tag v* anche soglia assoluta) → SBOM CycloneDX →
 #                attestazioni provenance + SBOM → firma cosign keyless
 #   smoke-stack  docker-compose.yaml di produzione con i digest nuovi (e :latest
-#                per le immagini non ricostruite) → scripts/smoke-stack.sh
+#                per le immagini non ricostruite) → scripts/smoke-stack.sh con
+#                login SPID end-to-end (spid-saml-check, persona fisica e
+#                giuridica): anche un rebuild per sole patch OS (xmlsec1,
+#                openssl) prova la firma SAML prima di andare in produzione
 #   (tag pre-release vX.Y.Z-rc.N: solo :X.Y.Z-rc.N e :sha-…, mai latest)
 #   publish ×N   solo se tutto verde: latest, latest-YYYYMMDD (rollback),
-#                sha-<commit>; sui tag anche X.Y.Z e X.Y
+#                sha-<commit>; sui tag anche X.Y.Z e X.Y. latest solo dal tag
+#                stabile più alto (un hotfix su una versione vecchia non sposta
+#                la produzione), X.Y solo dal più alto della sua serie.
+#
+# Pubblica solo da main (schedule, dispatch) o da un tag v*: un dispatch su un
+# altro branch è ammesso solo con dry_run (latest = produzione).
 #
 # Un digest che non arriva a publish resta orfano (mai raggiungibile per tag) e
 # lo rimuove ghcr-cleanup.yml.
@@ -59,6 +67,8 @@ jobs:
       images: ${{ steps.decide.outputs.images }}
       reasons: ${{ steps.decide.outputs.reasons }}
       date: ${{ steps.decide.outputs.date }}
+      tag_mode: ${{ steps.tags.outputs.mode }}
+      tag_minor: ${{ steps.tags.outputs.minor }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -92,6 +102,52 @@ jobs:
         with:
           version: ${{ env.TRIVY_VERSION }}
           cache: true
+
+      # latest = produzione: si pubblica solo da main o da un tag v*.
+      - name: Check ref
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          case "$REF" in
+            refs/heads/main|refs/tags/v*) ;;
+            *)
+              if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
+                echo "::notice::Dry run su $REF: nessuna pubblicazione."
+              else
+                echo "::error::Release da $REF: si pubblica solo da main o da un tag v* (altrimenti dry_run=true)."
+                exit 1
+              fi ;;
+          esac
+
+      # Tag v*: quali tag mobili spostare. rc = pre-release (mai latest);
+      # latest = tag stabile più alto; old = hotfix su una versione vecchia
+      # (solo X.Y.Z, e X.Y se è il più alto della sua serie).
+      - name: Tag mode
+        id: tags
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mode=latest; minor=false
+          if [ "$EVENT" = "push" ]; then
+            v="${REF_NAME#v}"
+            stable="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+            if [ "$v" != "${v%%-*}" ]; then
+              mode=rc
+            else
+              top="$(printf '%s\n' "$stable" | sort -V | tail -n1)"
+              [ "$REF_NAME" = "$top" ] || mode=old
+              top_minor="$(printf '%s\n' "$stable" | grep -F "v${v%.*}." | sort -V | tail -n1)"
+              [ "$REF_NAME" = "$top_minor" ] && minor=true
+            fi
+            echo "Tag $REF_NAME: mode=$mode, X.Y=$minor (tag stabile più alto: ${top:-n.d.})" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "minor=$minor" >> "$GITHUB_OUTPUT"
 
       - name: Decide
         id: decide
@@ -336,10 +392,10 @@ jobs:
           retention-days: 7
 
   smoke-stack:
-    name: Smoke stack
+    name: Smoke stack + e2e SPID
     needs: [setup, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: read
@@ -404,10 +460,14 @@ jobs:
 
       # VERIFY_IMAGES=true: il servizio verify-images del compose verifica con
       # cosign le firme appena apposte (e quelle delle :latest non ricostruite),
-      # esattamente come farà la produzione.
-      - name: Smoke test stack
+      # esattamente come farà la produzione. SMOKE_E2E_SPID=true: login SPID
+      # completo (persona fisica e giuridica) contro spid-saml-check, sempre,
+      # anche nei rebuild per sole patch OS: è la combinazione che va in
+      # produzione, e un aggiornamento di xmlsec1/openssl può rompere la firma.
+      - name: Smoke test stack + login SPID end-to-end
         env:
           VERIFY_IMAGES: "true"
+          SMOKE_E2E_SPID: "true"
         run: scripts/smoke-stack.sh
 
   publish:
@@ -461,18 +521,25 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
+          TAG_MODE: ${{ needs.setup.outputs.tag_mode }}
+          TAG_MINOR: ${{ needs.setup.outputs.tag_minor }}
         run: |
           set -euo pipefail
           digest="$(cat "digests/$NAME")"
           v="${REF_NAME#v}"
-          if [ "$EVENT" = "push" ] && [ "$v" != "${v%%-*}" ]; then
+          if [ "$EVENT" = "push" ] && [ "$TAG_MODE" = "rc" ]; then
             # Pre-release (vX.Y.Z-rc.N): solo tag esplicito, MAI latest. Portainer
             # di produzione riscarica :latest, il collaudo punta a :X.Y.Z-rc.N.
             tags=(-t "$IMG:$v" -t "$IMG:sha-${SHA:0:7}")
+          elif [ "$EVENT" = "push" ] && [ "$TAG_MODE" = "old" ]; then
+            # Hotfix su una versione non più alta: latest resta dov'è.
+            tags=(-t "$IMG:$v" -t "$IMG:sha-${SHA:0:7}")
+            [ "$TAG_MINOR" = "true" ] && tags+=(-t "$IMG:${v%.*}")
           else
             tags=(-t "$IMG:latest" -t "$IMG:latest-$DATE" -t "$IMG:sha-${SHA:0:7}")
             if [ "$EVENT" = "push" ]; then
-              tags+=(-t "$IMG:$v" -t "$IMG:${v%.*}")
+              tags+=(-t "$IMG:$v")
+              [ "$TAG_MINOR" = "true" ] && tags+=(-t "$IMG:${v%.*}")
             fi
           fi
           # --prefer-index=false: copia identica del manifest. Di default, con

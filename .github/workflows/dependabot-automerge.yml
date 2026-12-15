@@ -1,10 +1,11 @@
 name: Dependabot auto-merge
 
-# Abilita l'auto-merge sulle PR dependabot patch/minor: con "CI gate" verde la
-# PR entra in merge queue, dove ci-gate.yml rigira tutti i controlli (test,
-# build, smoke, Trivy) sul commit che entrerà in main. Le librerie di
-# firma/identità SPID e CIE e
-# l'immagine base iam-proxy-italia restano manuali: la PR riceve l'etichetta
+# Abilita l'auto-merge sulle PR dependabot patch/minor e sui bump solo-digest
+# delle immagini (stesso tag): con "CI gate" verde la PR entra in merge queue,
+# dove ci-gate.yml rigira tutti i controlli (test, build, smoke, Trivy, e2e
+# SPID) sul commit che entrerà in main. Le librerie di firma/identità SPID e
+# CIE (cryptography solo fuori da config-api) e l'immagine base
+# iam-proxy-italia restano manuali: la PR riceve l'etichetta
 # "revisione-manuale" e un commento con il motivo.
 #
 # L'auto-merge è attivato con il token della GitHub App pa-sso-proxy-bot, non
@@ -78,21 +79,58 @@ jobs:
           echo "problem=${problem:-none}"
           echo "problem=$problem" >> "$GITHUB_OUTPUT"
 
+          # Solo digest (docker/compose): ogni riga cambiata, tolto @sha256:…,
+          # è identica a una riga rimossa → stesso tag, immagine base
+          # ripubblicata con le patch (libc, openssl, interprete Python patch).
+          # fetch-metadata lascia update-type vuoto per questi bump: senza
+          # questo controllo finivano tutti in revisione manuale (#199, #207).
+          digest_only=false
+          case "$ECOSYSTEM" in
+            docker|docker_compose|docker-compose)
+              patch="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].patch // ""')"
+              side() {
+                printf '%s\n' "$patch" \
+                  | awk -v c="$1" 'substr($0,1,1)==c && substr($0,1,3)!=c c c { print substr($0,2) }' \
+                  | sed -E 's/@sha256:[0-9a-f]{64}//g' | sort -u
+              }
+              removed="$(side -)"
+              added="$(side +)"
+              if [ -n "$added" ] && [ "$removed" = "$added" ] \
+                 && printf '%s\n' "$patch" | grep -E '^\+' | grep -qE '@sha256:[0-9a-f]{64}'; then
+                digest_only=true
+              fi ;;
+          esac
+          echo "digest_only=$digest_only"
+          echo "digest_only=$digest_only" >> "$GITHUB_OUTPUT"
+
       - name: Decide
         id: decide
         env:
           DEPS: ${{ steps.meta.outputs.dependency-names }}
           UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
           ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DIRECTORY: ${{ steps.meta.outputs.directory }}
           PROBLEM: ${{ steps.content.outputs.problem }}
+          DIGEST_ONLY: ${{ steps.content.outputs.digest_only }}
         run: |
           # Dipendenze che toccano firma SAML/JWT o il core SPID/CIE.
-          manual_re='(^|[ ,])(pysaml2|cryptojwt|cryptography|pyeudiw|satosa|ghcr\.io/italia/iam-proxy-italia|italia/iam-proxy-italia)([ ,]|$)'
+          manual_re='(^|[ ,])(pysaml2|cryptojwt|pyeudiw|satosa|pyop|ghcr\.io/italia/iam-proxy-italia|italia/iam-proxy-italia)([ ,]|$)'
+          # cryptography: in config-api (cert SPID, secret_box) la coprono smoke
+          # stack ed e2e SPID in merge queue (cert generato al primo avvio,
+          # metadata firmato, login completo) → patch/minor in auto-merge.
+          # Altrove (satosa: JWT CIE/IT-Wallet, nessun e2e) resta manuale.
+          crypto_re='(^|[ ,])cryptography([ ,]|$)'
           reason=""
           if [ -n "$PROBLEM" ]; then
             reason="PR modificata fuori da dependabot ($PROBLEM)"
           elif printf '%s' "$DEPS" | grep -qiE "$manual_re"; then
             reason="dipendenza SPID/CIE o immagine base iam-proxy-italia"
+          elif printf '%s' "$DEPS" | grep -qiE "$crypto_re" && [ "$DIRECTORY" != "/config-api" ]; then
+            reason="cryptography fuori da config-api (firma/cifratura CIE, nessun e2e)"
+          elif [ "$DIGEST_ONLY" = "true" ]; then
+            # Stesso tag, solo digest nuovo: patch dell'immagine base. La merge
+            # queue rifà build, smoke, Trivy differenziale ed e2e SPID.
+            reason=""
           elif [ "$ECOSYSTEM" = "docker" ] && printf '%s' "$DEPS" | grep -qiE '(^|[ ,])(library/)?python([ ,]|$)'; then
             # python:3.14-slim → 3.15-slim è "minor" per semver, ma cambia
             # l'interprete (wheel, ABI): va trattato come una major. Prima di

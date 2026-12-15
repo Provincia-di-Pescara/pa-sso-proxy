@@ -39,7 +39,19 @@ MIN_AGE = dt.timedelta(hours=48)
 PIP_AUDIT = "pip-audit==2.10.1"
 
 # Firma/identità SPID SAML e CIE: mai auto-merge.
-MANUAL = {"pysaml2", "cryptojwt", "cryptography", "pyeudiw", "satosa", "pyop"}
+MANUAL = {"pysaml2", "cryptojwt", "pyeudiw", "satosa", "pyop"}
+# Manuali solo fuori dai .in con questi prefissi. cryptography in config-api
+# (cert SPID, secret_box) è coperta da smoke stack ed e2e SPID in merge queue;
+# altrove (satosa: JWT CIE/IT-Wallet) nessun e2e la prova.
+MANUAL_EXCEPT_IN = {"cryptography": ("config-api/",)}
+
+
+def is_manual(name: str, infile: str) -> bool:
+    n = normalize(name)
+    if n in MANUAL:
+        return True
+    prefixes = MANUAL_EXCEPT_IN.get(n)
+    return prefixes is not None and not infile.startswith(prefixes)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -241,7 +253,7 @@ def build_plan(findings: dict[str, list[dict]], locks: dict[str, str], now: dt.d
         item.update(severity=sev, version=choice.version, reason=choice.reason,
                     advisories=sorted(set(entry["advisories"])))
         if choice.status == "ok":
-            plan["manual" if normalize(entry["name"]) in MANUAL else "auto"].append(item)
+            plan["manual" if is_manual(entry["name"], entry["infile"]) else "auto"].append(item)
         else:
             plan[choice.status].append(item)
     for k in plan:

@@ -22,8 +22,9 @@ updates:
         patterns:
           - "*"
         update-types: ["minor", "patch"]
-        # Esclusa dall'auto-merge (firma/cifratura): PR separata, così non
-        # blocca il resto del gruppo in revisione manuale.
+        # Firma/cifratura (cert SPID, secret_box): PR separata, così un
+        # problema si isola senza bloccare il gruppo. Auto-merge patch/minor
+        # (smoke stack + e2e SPID in merge queue la provano).
         exclude-patterns:
           - "cryptography"
 

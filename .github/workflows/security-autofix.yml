@@ -9,8 +9,9 @@ name: Security autofix
 # Le correzioni passano dagli stessi cancelli di tutti: PR aperta dalla GitHub
 # App (commit verificati via GraphQL createCommitOnBranch), CI gate, merge queue.
 #   gruppo auto    → auto-merge
-#   gruppo manual  → librerie SPID/CIE (pysaml2, cryptojwt, cryptography,
-#                    pyeudiw, satosa, pyop): PR senza auto-merge, revisione umana
+#   gruppo manual  → librerie SPID/CIE (pysaml2, cryptojwt, pyeudiw, satosa,
+#                    pyop; cryptography fuori da config-api): PR senza
+#                    auto-merge, revisione umana
 # Il commit fallisce se tocca file fuori da requirements*.in/.txt.
 # Stato (in attesa / non correggibili / PR aperte) in una issue, chiusa quando
 # non resta nulla. Le patch di sistema delle immagini le copre release.yml
