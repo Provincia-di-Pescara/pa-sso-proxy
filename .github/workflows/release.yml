@@ -22,6 +22,9 @@ name: Release
 #                sha-<commit>; sui tag anche X.Y.Z e X.Y. latest solo dal tag
 #                stabile più alto (un hotfix su una versione vecchia non sposta
 #                la produzione), X.Y solo dal più alto della sua serie.
+#   github-release  solo tag stabili: release GitHub con docs/releases/vX.Y.Z.md
+#                (obbligatorio, controllato in setup prima di costruire) e i
+#                digest firmati; "Latest" solo per il tag stabile più alto.
 #
 # Pubblica solo da main (schedule, dispatch) o da un tag v*: un dispatch su un
 # altro branch è ammesso solo con dry_run (latest = produzione).
@@ -148,6 +151,14 @@ jobs:
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "minor=$minor" >> "$GITHUB_OUTPUT"
+
+      # Tag stabile senza note di rilascio: nessuna build (un tag protetto non
+      # si sposta: le note vanno scritte nella PR che alza la versione).
+      - name: Release notes
+        if: github.event_name == 'push' && steps.tags.outputs.mode != 'rc'
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: bash scripts/release-notes.sh check "$REF_NAME"
 
       - name: Decide
         id: decide
@@ -553,3 +564,46 @@ jobs:
             [ "$got" = "$digest" ] || { echo "::error::$t punta a $got, non al digest firmato $digest"; exit 1; }
           done
           printf '%s\n' "${tags[@]}" | grep -v '^-t$' | sed "s|^|$NAME → |" >> "$GITHUB_STEP_SUMMARY"
+
+  github-release:
+    name: GitHub release
+    needs: [setup, publish]
+    if: github.event_name == 'push' && needs.setup.outputs.tag_mode != 'rc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Gli stessi digest firmati e pubblicati da publish (uno per immagine).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+
+      - name: Crea o aggiorna la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          LATEST: ${{ needs.setup.outputs.tag_mode == 'latest' }}
+        run: |
+          set -euo pipefail
+          bash scripts/release-notes.sh body "$TAG" digests > release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file release-notes.md --latest="$LATEST"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" \
+              --notes-file release-notes.md --latest="$LATEST"
+          fi

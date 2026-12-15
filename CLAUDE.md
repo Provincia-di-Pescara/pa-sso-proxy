@@ -271,7 +271,7 @@ Dettagli (workflow, merge queue, `release.yml`, dependabot, autofix pip, Trivy, 
 - **Mai push diretto su `main`**, nemmeno per fix minimi/urgenti — sempre branch + PR (il ruleset lo rifiuta).
 - **Merge di una PR**: `gh pr merge <n> --auto` (merge queue, squash imposto). Niente `--squash`/`--admin`.
 - **Tag `v*` protetti**: un tag pubblicato non si sposta. Prima di creare un tag: `release.yml` con `dry_run=true` su main.
-- **Bump versione** = `publiccode.yml` (`softwareVersion` + `releaseDate`), commit `chore(release): vX.Y.Z` via PR; dopo il merge: dry run, poi tag.
+- **Bump versione** = `publiccode.yml` (`softwareVersion` + `releaseDate`) **+ `docs/releases/vX.Y.Z.md`** (`## Changelog` e `### Sicurezza` non vuota, modello in `docs/releases/README.md`) nella stessa PR; senza note la coda è rossa e il tag non costruisce. Dopo il merge: dry run, poi tag; la release GitHub (note + digest) la crea `release.yml`.
 - CodeQL analizza anche i test: regex su tag HTML (`<script`, `on\w+=`) senza `re.IGNORECASE` = alert `py/bad-tag-filter`, blocca la merge queue.
 - **Collaudo prima della produzione = tag pre-release `vX.Y.Z-rc.N`**: pubblica solo `:X.Y.Z-rc.N` e `:sha-…`, mai `:latest` (la produzione non lo vede). Si può mettere su un branch di integrazione non ancora mergiato: il workflow gira con il `release.yml` del commit taggato. Un tag `vX.Y.Z` normale va SEMPRE anche su `:latest` = produzione.
 - **Pubblicare = andare in produzione** (Portainer riscarica `:latest` da solo): solo `release.yml` pubblica, niente rebuild senza causa.
