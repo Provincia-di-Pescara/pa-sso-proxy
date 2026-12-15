@@ -3,6 +3,35 @@ import os
 
 logger = logging.getLogger(__name__)
 
+# sentry-sdk 3: `send_default_pii` non esiste più e i default di `data_collection`
+# raccolgono corpi HTTP (login admin, form con dati personali), cookie, utente e
+# variabili locali senza filtro. Qui raccogliamo il minimo: niente corpi, cookie,
+# query string, utente né variabili locali; header col filtro di default + IP.
+# Stessa scelta in satosa/wsgi_sentry.py.
+DATA_COLLECTION = {
+    "user_info": False,
+    "http_bodies": [],
+    "cookies": {"mode": "off"},
+    "url_query_params": {"mode": "off"},
+    "http_headers": {
+        "request": {"mode": "denylist", "terms": ["forwarded", "-ip", "remote-", "via", "-user", "cookie"]},
+    },
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+    "database_query_data": False,
+    "queues": False,
+    "stack_frame_variables": False,
+}
+
+
+def logging_integration():
+    """Eventi dai log ERROR+ come con sentry-sdk 2 (in 3 l'integrazione non è più
+    automatica e `event_level` vale None); niente "Sentry logs" (`level=None`)."""
+    from sentry_sdk.integrations.logging import LoggingIntegration
+
+    return LoggingIntegration(event_level=logging.ERROR, level=None)
+
 
 def init_sentry() -> None:
     """Inizializza Sentry SDK se SENTRY_DSN è definito nell'ambiente."""
@@ -32,5 +61,7 @@ def init_sentry() -> None:
         environment=sentry_env,
         traces_sample_rate=sample_rate,
         release=release,
+        data_collection=DATA_COLLECTION,
+        integrations=[logging_integration()],
     )
     logger.info("Sentry inizializzato con successo (environment=%s, release=%s)", sentry_env, release)
