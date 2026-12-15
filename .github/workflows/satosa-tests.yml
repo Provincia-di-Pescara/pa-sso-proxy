@@ -114,10 +114,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      # pip-audit e dipendenze fissati per hash (scripts/pip-audit/requirements.txt,
+      # aggiornato da Dependabot), in un venv del job: niente risoluzione al volo.
+      - name: Install pip-audit
+        run: |
+          python -m venv "$RUNNER_TEMP/pip-audit"
+          "$RUNNER_TEMP/pip-audit/bin/pip" install -q --require-hashes -r scripts/pip-audit/requirements.txt
+
       - name: Run pip-audit
         run: |
-          pipx run --spec pip-audit==2.10.1 pip-audit --require-hashes --disable-pip -r satosa/tests/requirements-test.txt
-          pipx run --spec pip-audit==2.10.1 pip-audit --require-hashes --disable-pip -r satosa/requirements-runtime.txt
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --require-hashes --disable-pip -r satosa/tests/requirements-test.txt
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --require-hashes --disable-pip -r satosa/requirements-runtime.txt
 
   test-satosa-plugins-docker:
     name: pytest inside satosa image (CIE OIDC / SPID SAML)

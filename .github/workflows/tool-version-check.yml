@@ -1,14 +1,14 @@
 name: Tool version check
 
-# Trivy e pip-audit sono fissati a una versione nei workflow (dependabot non li
-# vede: non sono action né dipendenze). Ogni lunedì confronta la versione
-# fissata con l'ultima release:
-# - Trivy: apre direttamente la PR che aggiorna la versione (dopo 3 giorni,
-#   per non adottare subito una release potenzialmente compromessa). Commit
-#   verificato via GraphQL col token della GitHub App, così la PR fa partire i
-#   check (con GITHUB_TOKEN resterebbe senza). NESSUN auto-merge: il cambio
-#   del binario dello scanner resta una decisione umana.
-# - pip-audit: issue `toolchain` (dopo 7 giorni, stesso cooldown di dependabot).
+# Trivy è fissato a una versione nei workflow (dependabot non lo vede: non è
+# un'action né una dipendenza). Ogni lunedì confronta la versione fissata con
+# l'ultima release e apre direttamente la PR che la aggiorna, dopo 30 giorni
+# (stessa attesa di Dependabot: una release compromessa di solito è ritirata
+# prima). Commit verificato via GraphQL col token della GitHub App, così la PR
+# fa partire i check (con GITHUB_TOKEN resterebbe senza). NESSUN auto-merge: il
+# cambio del binario dello scanner resta una decisione umana.
+# pip-audit non passa più da qui: lock con hash in scripts/pip-audit/,
+# aggiornato da Dependabot.
 
 on:
   schedule:
@@ -50,7 +50,7 @@ jobs:
       - name: Compare pinned version with latest release
         id: cmp
         env:
-          COOLDOWN_DAYS: "3"
+          COOLDOWN_DAYS: "30"
         run: |
           set -euo pipefail
           pinned="$(grep -hoE "$TRIVY_PIN_RE" $TRIVY_FILES | awk '{print $2}' | sort -u)"
@@ -135,46 +135,3 @@ jobs:
           body="$(printf 'Aggiorna Trivy da **%s** a **%s** (pubblicata %s) in `docker.yml`, `security.yml` e `release.yml`.\n\nRelease notes: https://github.com/aquasecurity/trivy/releases/tag/%s\n\nNessun auto-merge: leggere le release notes e mergiare a mano (`gh pr merge --auto`) se i check sono verdi.\n\n_PR aperta da `tool-version-check.yml`._\n' "$PINNED" "$LATEST" "$PUBLISHED" "$LATEST")"
           url="$(gh pr create --repo "$REPO" --base main --head "$branch" --title "ci: Trivy $LATEST" --body "$body")"
           echo "PR: $url" >> "$GITHUB_STEP_SUMMARY"
-
-  pip-audit:
-    name: pip-audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - name: Harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: block
-          allowed-endpoints: >
-            api.github.com:443
-            github.com:443
-            pypi.org:443
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Compare pinned version with latest release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          cutoff="$(date -u -d '7 days ago' +%s)"
-          newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$2" ]; }
-
-          pa_pinned="$(grep -hoE 'pip-audit==[0-9.]+' .github/workflows/*.yml | sort -u | sed 's/pip-audit==//' | head -n1)"
-          pa_json="$(curl -fsS https://pypi.org/pypi/pip-audit/json)"
-          pa_latest="$(jq -r .info.version <<< "$pa_json")"
-          pa_date="$(jq -r --arg v "$pa_latest" '.releases[$v][0].upload_time_iso_8601' <<< "$pa_json")"
-          echo "pip-audit fissata=$pa_pinned ultima=$pa_latest ($pa_date)"
-          newer "$pa_pinned" "$pa_latest" && [ "$(date -u -d "$pa_date" +%s)" -le "$cutoff" ] || exit 0
-
-          gh label create toolchain --color 1D76DB --description "Aggiornamento tool CI fissati" 2>/dev/null || true
-          if [ "$(gh issue list --state open --search "in:title \"pip-audit $pa_latest\"" --json number --jq 'length')" != "0" ]; then
-            echo "pip-audit: issue già aperta."; exit 0
-          fi
-          gh issue create --title "pip-audit $pa_latest disponibile (fissata: $pa_pinned)" --label toolchain \
-            --body "$(printf 'È disponibile **pip-audit %s** (pubblicata da almeno 7 giorni); i workflow usano ancora `%s`.\n\nDa aggiornare in una PR: `pip-audit==` in ci.yml e satosa-tests.yml.\n' "$pa_latest" "$pa_pinned")"

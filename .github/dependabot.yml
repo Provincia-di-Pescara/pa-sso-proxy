@@ -1,6 +1,12 @@
 version: 2
-# Giornaliero alle 01:00 (il cooldown resta: le versioni nuove entrano dopo 7
-# giorni; gli advisory di sicurezza arrivano subito dai security updates).
+# Giornaliero alle 01:00. Attesa (cooldown) sulle versioni nuove: le release
+# compromesse di solito vengono ritirate entro qualche settimana, non entro 7
+# giorni (ComunicaPA #540). pip e Actions 30 giorni (major pip 60); docker e
+# compose 14: i bump di digest portano le patch di sistema delle immagini base
+# e non si possono separare (semver-major-days non è supportato lì, le major
+# sono comunque manuali). Gli advisory di sicurezza ignorano il cooldown
+# (security updates); le HIGH/CRITICAL che Dependabot non apre le corregge
+# security-autofix.yml dopo 48 h, le LOW/MEDIUM dopo 30 giorni.
 # Lock pip: dependabot aggiorna il .in e rigenera il .txt con hash (pip-compile).
 # Patch/minor: raggruppate e mergiate da dependabot-automerge.yml dopo il CI gate.
 # Major: PR singola, mai raggruppata (update-types), lasciata aperta con label
@@ -15,8 +21,8 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
-      semver-major-days: 14
+      default-days: 30
+      semver-major-days: 60
     groups:
       python-dependencies:
         patterns:
@@ -37,8 +43,8 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
-      semver-major-days: 14
+      default-days: 30
+      semver-major-days: 60
     groups:
       python-runtime-dependencies:
         patterns:
@@ -53,8 +59,8 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
-      semver-major-days: 14
+      default-days: 30
+      semver-major-days: 60
     groups:
       python-test-dependencies:
         patterns:
@@ -76,7 +82,7 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
+      default-days: 14
 
   - package-ecosystem: "docker"
     directory: "/config-api"
@@ -86,7 +92,7 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
+      default-days: 14
 
   - package-ecosystem: "docker"
     directory: "/satosa"
@@ -96,7 +102,7 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
+      default-days: 14
 
   - package-ecosystem: "docker"
     directory: "/nginx"
@@ -106,7 +112,7 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
+      default-days: 14
 
   # pip-tools usato da scripts/compile-requirements.sh (lock con hash).
   - package-ecosystem: "pip"
@@ -117,10 +123,27 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
-      semver-major-days: 14
+      default-days: 30
+      semver-major-days: 60
     groups:
       pip-compile-tooling:
+        patterns:
+          - "*"
+        update-types: ["minor", "patch"]
+
+  # pip-audit dei workflow (lock con hash). Auto-merge patch/minor come gli altri pip.
+  - package-ecosystem: "pip"
+    directory: "/scripts/pip-audit"
+    schedule:
+      interval: "daily"
+      time: "01:00"
+      timezone: "Europe/Rome"
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 30
+      semver-major-days: 60
+    groups:
+      pip-audit-tooling:
         patterns:
           - "*"
         update-types: ["minor", "patch"]
@@ -138,7 +161,7 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
+      default-days: 14
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -148,4 +171,4 @@ updates:
       timezone: "Europe/Rome"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 7
+      default-days: 30

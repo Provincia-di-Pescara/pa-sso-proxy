@@ -232,8 +232,15 @@ jobs:
         with:
           python-version: "3.15"
 
+      # pip-audit e dipendenze fissati per hash (scripts/pip-audit/requirements.txt,
+      # aggiornato da Dependabot), in un venv del job: niente risoluzione al volo.
+      - name: Install pip-audit
+        run: |
+          python -m venv "$RUNNER_TEMP/pip-audit"
+          "$RUNNER_TEMP/pip-audit/bin/pip" install -q --require-hashes -r scripts/pip-audit/requirements.txt
+
       - name: Run pip-audit
-        run: pipx run --spec pip-audit==2.10.1 pip-audit --require-hashes --disable-pip -r config-api/requirements-dev.txt
+        run: '"$RUNNER_TEMP/pip-audit/bin/pip-audit" --require-hashes --disable-pip -r config-api/requirements-dev.txt'
 
   # I test pytest girano su SQLite e non eseguono mai Alembic: un bump che rompe
   # le migrazioni su Postgres (es. SQLAlchemy 2.1 → driver di default psycopg v3,

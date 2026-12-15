@@ -1,10 +1,11 @@
 name: Security autofix
 
-# Rete di sicurezza per le vulnerabilità pip HIGH/CRITICAL con versione corretta,
-# quando Dependabot non apre la PR (alert assente, cooldown, gruppo bloccato).
+# Rete di sicurezza per le vulnerabilità pip con versione corretta, quando
+# Dependabot non apre la PR (alert assente, cooldown, gruppo bloccato).
 # scripts/security/pip_fix.py sceglie la versione più bassa che corregge,
-# pubblicata da >= 48 h, con provenienza PEP 740 dallo stesso repository della
-# versione attuale (--force salta solo le 48 h, mai la provenienza).
+# pubblicata da >= 48 h se HIGH/CRITICAL, da >= 30 giorni se LOW/MEDIUM (stessa
+# attesa di Dependabot), con provenienza PEP 740 dallo stesso repository della
+# versione attuale (--force salta solo l'età minima, mai la provenienza).
 #
 # Le correzioni passano dagli stessi cancelli di tutti: PR aperta dalla GitHub
 # App (commit verificati via GraphQL createCommitOnBranch), CI gate, merge queue.
@@ -28,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Salta l'età minima di 48 h (mai la verifica di provenienza)"
+        description: "Salta l'età minima (48 h / 30 giorni; mai la verifica di provenienza)"
         type: boolean
         default: false
       dry_run:
@@ -81,11 +82,19 @@ jobs:
         with:
           python-version: "3.15"
 
+      # pip-audit e dipendenze fissati per hash (scripts/pip-audit/requirements.txt,
+      # aggiornato da Dependabot), in un venv del job: niente risoluzione al volo.
+      - name: Install pip-audit
+        run: |
+          python -m venv "$RUNNER_TEMP/pip-audit"
+          "$RUNNER_TEMP/pip-audit/bin/pip" install -q --require-hashes -r scripts/pip-audit/requirements.txt
+
       - name: Plan
         env:
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: |
           set -euo pipefail
+          export PIP_AUDIT="$RUNNER_TEMP/pip-audit/bin/pip-audit"
           # shellcheck disable=SC2086
           python scripts/security/pip_fix.py plan --output "$RUNNER_TEMP/plan.json" $FORCE
           jq -r '
@@ -104,13 +113,13 @@ jobs:
           title="security-autofix: vulnerabilità in attesa di correzione"
           body="$(jq -r '
             def list(k; h): if (.[k] | length) > 0 then "## \(h)\n" + ([.[k][] | "- `\(.infile)` **\(.name) \(.current)** (\(.severity), \(.advisories | join(", "))): \(.reason)"] | join("\n")) + "\n" else empty end;
-            [list("pending"; "In attesa (versione corretta pubblicata da meno di 48 h)"),
+            [list("pending"; "In attesa (versione corretta troppo recente: 48 h per HIGH/CRITICAL, 30 giorni per LOW/MEDIUM)"),
              list("unfixable"; "Non correggibili in autonomia (serve intervento)"),
              list("manual"; "Librerie SPID/CIE: PR con revisione manuale"),
              list("auto"; "In correzione automatica")] | join("\n")' "$RUNNER_TEMP/plan.json")"
           issue="$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')"
           if [ -z "$body" ]; then
-            [ -n "$issue" ] && gh issue close "$issue" --repo "$REPO" --comment "Nessuna vulnerabilità pip HIGH/CRITICAL aperta."
+            [ -n "$issue" ] && gh issue close "$issue" --repo "$REPO" --comment "Nessuna vulnerabilità pip aperta."
             exit 0
           fi
           gh label create security --color B60205 --description "Sicurezza" --repo "$REPO" 2>/dev/null || true
@@ -178,7 +187,7 @@ jobs:
             fi
             url="$(gh pr create --repo "$REPO" --base main --head "$branch" \
               --title "fix(deps): correzioni di sicurezza ($pkgs)" \
-              --body "$(printf 'Aperta da `security-autofix.yml`.\n\n%s\n\n%s\n\nVersione più bassa che corregge, pubblicata da almeno 48 h, provenienza PEP 740 dallo stesso repository della versione precedente.\n' "$details" "$note")")"
+              --body "$(printf 'Aperta da `security-autofix.yml`.\n\n%s\n\n%s\n\nVersione più bassa che corregge, pubblicata da almeno 48 h (HIGH/CRITICAL) o 30 giorni (LOW/MEDIUM), provenienza PEP 740 dallo stesso repository della versione precedente.\n' "$details" "$note")")"
             echo "$group: $url"
             if [ "$group" = "auto" ]; then
               gh pr merge --auto "$url"

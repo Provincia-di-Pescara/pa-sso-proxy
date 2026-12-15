@@ -8,6 +8,7 @@
 #                      FROM di scripts/pip-compile/Dockerfile)
 #   satosa tests     → python 3.12
 #   pip-tools stesso → scripts/pip-compile/requirements.txt
+#   pip-audit (CI)   → scripts/pip-audit/requirements.txt (python 3.12: gira anche sui job 3.15)
 # Immagini per digest e pip-tools installato con --require-hashes: lo script gira
 # anche in security-autofix.yml, nello stesso job del token della GitHub App, e i
 # lock che produce finiscono in produzione (un tag flottante o un pip-tools
@@ -33,6 +34,7 @@ compile() { # $1=immagine $2=dir $3=in $4=out, resto = argomenti extra
        --output-file $out $* $src"
 }
 compile "$PY312" scripts/pip-compile requirements.in requirements.txt "$@"
+compile "$PY312" scripts/pip-audit requirements.in requirements.txt "$@"
 compile "$PY315" config-api requirements.in requirements.txt "$@"
 compile "$PY315" config-api requirements-dev.in requirements-dev.txt "$@"
 compile "$PY312" satosa requirements-runtime.in requirements-runtime.txt "$@"
