@@ -11,12 +11,18 @@ import pytest_asyncio
 from sqlalchemy import JSON, Text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+# Default SQLite in memoria (veloce, nessun servizio). TEST_DATABASE_URL=
+# postgresql+asyncpg://… (job "pytest su PostgreSQL" di ci.yml, in merge queue)
+# fa girare la stessa suite sul DB di produzione, con i tipi veri (ARRAY,
+# JSONB, ON CONFLICT): SQLite accetta cose che PostgreSQL rifiuta.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+ON_POSTGRES = TEST_DATABASE_URL.startswith("postgresql")
 
-# Monkey-patch PostgreSQL types before importing models
-import sqlalchemy.dialects.postgresql as pg_dialect
-pg_dialect.ARRAY = lambda x, **kw: JSON()
-pg_dialect.JSONB = JSON
+if not ON_POSTGRES:
+    # Monkey-patch PostgreSQL types before importing models
+    import sqlalchemy.dialects.postgresql as pg_dialect
+    pg_dialect.ARRAY = lambda x, **kw: JSON()
+    pg_dialect.JSONB = JSON
 
 from app.models import Base
 

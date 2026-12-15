@@ -1,6 +1,6 @@
 """Secret client OIDC cifrati a riposo e validazione delle redirect URI."""
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import bindparam, select, text
 
 from app import secret_box
 from app.models import OIDCClient
@@ -21,9 +21,18 @@ async def test_secret_encrypted_in_db_and_transparent(db_session):
 
 async def test_legacy_plaintext_rows_encrypted_at_startup(db_session):
     engine = db_session.bind
+    # SQL grezzo per scrivere il secret in chiaro (scavalca EncryptedString);
+    # liste e booleani come parametri tipizzati: vale su SQLite e su PostgreSQL.
+    cols = OIDCClient.__table__.c
     await db_session.execute(text(
         "INSERT INTO oidc_clients (client_id, client_secret_hash, client_secret_plain, name, redirect_uris, "
-        "allowed_scopes, enabled, allow_test_idps) VALUES ('old', 'h', 'vecchio-chiaro', 'Old', '[]', '[]', 1, 0)"
+        "allowed_scopes, enabled, allow_test_idps) VALUES ('old', 'h', 'vecchio-chiaro', 'Old', :uris, :scopes, "
+        ":enabled, :test_idps)"
+    ).bindparams(
+        bindparam("uris", [], type_=cols.redirect_uris.type),
+        bindparam("scopes", [], type_=cols.allowed_scopes.type),
+        bindparam("enabled", True, type_=cols.enabled.type),
+        bindparam("test_idps", False, type_=cols.allow_test_idps.type),
     ))
     await db_session.commit()
     assert await secret_box.encrypt_legacy_rows(engine) == 1
