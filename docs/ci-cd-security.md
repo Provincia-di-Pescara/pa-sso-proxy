@@ -23,7 +23,7 @@ Stato dell'allineamento alla baseline ComunicaPA
 | `ci-gate.yml` | PR, merge queue | aspetta tutti i run dello stesso SHA; unico required check |
 | job `changes` (`ci.yml`, `docker.yml`, `satosa-tests.yml`) | coda | `scripts/ci/changes.py`: coda di sola documentazione (`docs/`, `*.md`) → job pesanti `skipped` (verdi per il gate); errore o dubbio = si esegue tutto |
 | `publiccode-validate.yml` | PR (path), coda | parser publiccode + note di rilascio della `softwareVersion` (`scripts/release-notes.sh check-publiccode`) |
-| `ci.yml` | PR (path), coda | pytest config-api (report HTML di copertura come artifact `coverage-*`, 7 giorni), pip-audit, smoke Alembic su postgres |
+| `ci.yml` | PR (path), coda | pytest config-api su SQLite (report HTML di copertura come artifact `coverage-*`, 7 giorni), pip-audit, smoke Alembic su postgres; solo in coda la stessa suite su PostgreSQL (immagine del compose, `TEST_DATABASE_URL`) + `test_postgres_schema.py` (Alembic + ALTER di avvio = modelli, drift noto congelato in `KNOWN_DRIFT`) |
 | `satosa-tests.yml` | PR (path), coda | test host + test plugin nel container satosa (solo coda) |
 | `spid-e2e.yml` | PR/coda se cambia codice SPID/OIDC o dipendenze/Dockerfile config-api, settimanale (`:latest`) | login SPID end-to-end con spid-saml-check locale (AuthnRequest validata strict da spid-sp-test) |
 | `docker.yml` | coda, dispatch | build 3 immagini, smoke, Trivy (soglia assoluta + differenziale vs `:latest`, `scripts/trivy-diff.sh` preso dalla base della coda in `.base`, così la PR non può indebolire il gate che la giudica; `.trivyignore.yaml` resta quello della PR, visibile in review) — senza push |

@@ -14,6 +14,8 @@ docker compose restart satosa  # dopo modifica manuale a satosa-conf
 cd config-api && pytest                              # tutti i test
 cd config-api && pytest tests/test_satosa_config_generator.py -v  # singolo file
 cd config-api && pytest tests/test_eidas.py::test_name -v         # singolo test
+# Stessa suite su PostgreSQL (job "pytest su PostgreSQL" in merge queue): tipi veri + test schema Alembic
+cd config-api && TEST_DATABASE_URL=postgresql+asyncpg://proxy:<pw>@127.0.0.1:5432/proxy_test pytest
 ```
 
 `docker compose port nginx 8080` (nginx-unprivileged, porta interna 8080) per trovare la porta host esposta (es. `18080`) quando serve `curl`/testare form admin dal terminale — config-api non è esposto direttamente sull'host, solo dietro nginx.
