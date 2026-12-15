@@ -22,8 +22,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Merge queue di sola documentazione (docs/, *.md): i job pesanti saltano,
+  # restando verdi per il CI gate. Sulla PR e nel dispatch nessun salto (sulla
+  # PR ci sono già i filtri path). Dubbio o errore = si esegue tutto.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Solo documentazione?
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: python3 scripts/ci/changes.py "$BASE_SHA" "${HEAD_SHA:-HEAD}"
+
   test-config-api:
     name: pytest (${{ matrix.python-version }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # La versione successiva (next) è informativa: dice quando è sicuro
@@ -131,7 +163,8 @@ jobs:
     name: smoke (image + alembic su postgres)
     # Pesante: solo in merge queue (e dispatch). Sulla PR girano i controlli
     # leggeri; il commit che entra in main è comunque testato così com'è.
-    if: github.event_name != 'pull_request'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

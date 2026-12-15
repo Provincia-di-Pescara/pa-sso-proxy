@@ -21,13 +21,15 @@ Stato dell'allineamento alla baseline ComunicaPA
 | Workflow | Quando | Cosa |
 |---|---|---|
 | `ci-gate.yml` | PR, merge queue | aspetta tutti i run dello stesso SHA; unico required check |
+| job `changes` (`ci.yml`, `docker.yml`, `satosa-tests.yml`) | coda | `scripts/ci/changes.py`: coda di sola documentazione (`docs/`, `*.md`) → job pesanti `skipped` (verdi per il gate); errore o dubbio = si esegue tutto |
+| `publiccode-validate.yml` | PR (path), coda | parser publiccode + note di rilascio della `softwareVersion` (`scripts/release-notes.sh check-publiccode`) |
 | `ci.yml` | PR (path), coda | pytest config-api (report HTML di copertura come artifact `coverage-*`, 7 giorni), pip-audit, smoke Alembic su postgres |
 | `satosa-tests.yml` | PR (path), coda | test host + test plugin nel container satosa (solo coda) |
 | `spid-e2e.yml` | PR/coda se cambia codice SPID/OIDC o dipendenze/Dockerfile config-api, settimanale (`:latest`) | login SPID end-to-end con spid-saml-check locale (AuthnRequest validata strict da spid-sp-test) |
 | `docker.yml` | coda, dispatch | build 3 immagini, smoke, Trivy (soglia assoluta + differenziale vs `:latest`, `scripts/trivy-diff.sh` preso dalla base della coda in `.base`, così la PR non può indebolire il gate che la giudica; `.trivyignore.yaml` resta quello della PR, visibile in review) — senza push |
 | `security.yml` | PR, coda, main, giornaliero | dependency-review, Trivy fs (vuln/segreti/misconfig), test autofix |
 | `security-autofix.yml` | giornaliero, Security fallito su main | PR di correzione pip HIGH/CRITICAL (SPID/CIE solo revisione manuale; `cryptography` in config-api automatica) |
-| `release.yml` | tag `v*`, giornaliero 03:30 UTC, dispatch | rebuild condizionato, push per digest, Trivy differenziale, SBOM, attestazioni (`attest-build-provenance` + `actions/attest` con `sbom-path`; `attest-sbom` è deprecata), firma cosign, smoke stack con login SPID end-to-end (sempre, anche nei rebuild per patch OS), tag `latest` solo dal tag stabile più alto; pubblica solo da `main` o tag `v*` (altri branch solo `dry_run`) |
+| `release.yml` | tag `v*`, giornaliero 03:30 UTC, dispatch | rebuild condizionato, push per digest, Trivy differenziale, SBOM, attestazioni (`attest-build-provenance` + `actions/attest` con `sbom-path`; `attest-sbom` è deprecata), firma cosign, note di rilascio obbligatorie sui tag stabili (`docs/releases/vX.Y.Z.md`) e release GitHub con note + digest (job `github-release`), smoke stack con login SPID end-to-end (sempre, anche nei rebuild per patch OS), tag `latest` solo dal tag stabile più alto; pubblica solo da `main` o tag `v*` (altri branch solo `dry_run`) |
 | `security-alerts.yml` | giornaliero | issue + fallimento se alert code scanning high/critical aperti |
 | `ghcr-cleanup.yml` | settimanale | digest orfani (report, cancellazione con `GHCR_CLEANUP_DELETE`) |
 | `tool-version-check.yml` | settimanale (lunedì) | Trivy: PR di aggiornamento (token GitHub App, permesso `workflows`, dopo 3 giorni, mai auto-merge); pip-audit: issue `toolchain` dopo 7 giorni |

@@ -122,5 +122,10 @@ jobs:
 
       # Test su copie fisse (scripts/security/test/fixtures, lock con suffisso
       # .fixture: osv-scanner di Scorecard non li legge come dipendenze), nessuna rete.
-      - name: Unit test pip_fix.py
+      - name: Unit test pip_fix.py, requeue.py
         run: python -m unittest discover -s scripts/security/test -v
+
+      # changes.py decide se la coda salta i job pesanti: un errore lì farebbe
+      # saltare test veri. Repository git temporaneo, mai il repo vivo.
+      - name: Unit test scripts/ci
+        run: python -m unittest discover -s scripts/ci/test -v
