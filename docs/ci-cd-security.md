@@ -36,7 +36,7 @@ Stato dell'allineamento alla baseline ComunicaPA
 | `upstream-check.yml` | settimanale | issue per nuove release di iam-proxy-italia |
 | `agid-cert-check.yml` | giornaliero + PR che toccano il PEM | issue (label `spid-registry`) se il certificato che firma l'aggregato SPID non è più quello pinnato o scade entro 90 giorni |
 | `dependabot-automerge.yml` | PR dependabot | auto-merge patch/minor solo se la PR ha solo commit dependabot verificati e file dell'ecosistema aggiornato (altrimenti auto-merge tolto); auto-merge anche per i bump solo-digest delle immagini (stesso tag, ogni riga identica tolto `@sha256:`); revisione manuale per major, cambio tag Python, librerie SPID/CIE (`cryptography` solo fuori da config-api) e `iam-proxy-italia` |
-| `requeue-green-prs.yml` | fine CI gate di una PR, ogni ora, dispatch | accoda le PR con auto-merge attivo, check verdi, `CLEAN` ma fuori coda (`scripts/security/requeue.py`, max 1 rientro dopo check falliti); token GitHub App, nessun checkout della PR |
+| `requeue-green-prs.yml` | fine CI gate di una PR, ogni ora, dispatch | accoda le PR con auto-merge attivo, check verdi, `CLEAN` ma fuori coda disattivando e riattivando l'auto-merge (`gh pr merge N` con auto-merge già attivo non fa nulla; riattivazione fallita = job rosso) (`scripts/security/requeue.py`, max 1 rientro dopo check falliti); token GitHub App, nessun checkout della PR |
 | `scorecard.yml` | settimanale, main | OpenSSF Scorecard |
 
 Ogni workflow: permessi minimi a livello di job, `persist-credentials: false`,

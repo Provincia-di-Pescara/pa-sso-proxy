@@ -8,8 +8,10 @@ name: Requeue green PRs
 # silenzio.
 #
 # Qui: ogni PR aperta con auto-merge attivo, check verdi, CLEAN e fuori coda
-# viene accodata con `gh pr merge` (logica e test: scripts/security/requeue.py,
-# al massimo una volta dopo un'uscita dalla coda per check falliti). PR senza
+# viene accodata disattivando e riattivando l'auto-merge: con l'auto-merge già
+# attivo `gh pr merge N` esce 0 senza accodare (visto su ComunicaPA #535,
+# corretto in #538). Logica e test: scripts/security/requeue.py,
+# al massimo una volta dopo un'uscita dalla coda per check falliti. PR senza
 # auto-merge (revisione manuale) mai toccate.
 #
 # Token GitHub App: un'accodata fatta con GITHUB_TOKEN non farebbe partire i
@@ -90,10 +92,20 @@ jobs:
             }' --jq '.data.repository.pullRequests.nodes' > "$RUNNER_TEMP/prs.json"
           python3 scripts/security/requeue.py < "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/actions.json"
           echo "in coda: $(jq -c .queued "$RUNNER_TEMP/actions.json"); da accodare: $(jq -c .requeue "$RUNNER_TEMP/actions.json")"
+          status=0
           for n in $(jq -r '.requeue[]' "$RUNNER_TEMP/actions.json"); do
-            if gh pr merge "$n" -R "$REPO"; then
+            if ! gh pr merge "$n" -R "$REPO" --disable-auto; then
+              echo "::warning::#$n: auto-merge non disattivato, non accodata"
+              continue
+            fi
+            # Riattivazione: se fallisce la PR resterebbe senza auto-merge e
+            # questo workflow non la toccherebbe più → secondo tentativo, poi
+            # job rosso (va riattivato a mano: gh pr merge N --auto).
+            if gh pr merge "$n" -R "$REPO" --auto || { sleep 10; gh pr merge "$n" -R "$REPO" --auto; }; then
               echo "::notice::#$n accodata nella merge queue (auto-merge attivo ma fuori coda)"
             else
-              echo "::warning::#$n non accodata"
+              echo "::error::#$n: auto-merge disattivato e non riattivato, riattivarlo a mano"
+              status=1
             fi
           done
+          exit "$status"
