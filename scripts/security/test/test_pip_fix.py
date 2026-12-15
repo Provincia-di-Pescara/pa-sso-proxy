@@ -149,10 +149,20 @@ class BuildPlanTests(unittest.TestCase):
                        ("cryptography", "50.0.3"): (100, "pyca/cryptography")},
                       {"GHSA-aaaa-bbbb-cccc": "HIGH", "GHSA-cryp-tooo-0001": "CRITICAL"})
         plan = pip_fix.build_plan(findings, locks, NOW, net)
-        self.assertEqual([i["name"] for i in plan["auto"]], ["starlette"])
-        self.assertEqual(plan["auto"][0]["infile"], "config-api/requirements.in")
-        self.assertEqual([i["name"] for i in plan["manual"]], ["cryptography"])
+        # cryptography in config-api: coperta da smoke + e2e SPID → auto.
+        self.assertEqual([i["name"] for i in plan["auto"]], ["cryptography", "starlette"])
+        self.assertEqual({i["infile"] for i in plan["auto"]}, {"config-api/requirements.in"})
+        self.assertEqual(plan["manual"], [])
         self.assertEqual(plan["pending"] + plan["unfixable"], [])
+
+    def test_manual_groups(self):
+        self.assertTrue(pip_fix.is_manual("pysaml2", "config-api/requirements.in"))
+        self.assertTrue(pip_fix.is_manual("CryptoJWT", "satosa/requirements-runtime.in"))
+        self.assertTrue(pip_fix.is_manual("cryptography", "satosa/requirements-runtime.in"))
+        self.assertTrue(pip_fix.is_manual("cryptography", "satosa/tests/requirements-test.in"))
+        self.assertFalse(pip_fix.is_manual("cryptography", "config-api/requirements.in"))
+        self.assertFalse(pip_fix.is_manual("cryptography", "config-api/requirements-dev.in"))
+        self.assertFalse(pip_fix.is_manual("starlette", "satosa/requirements-runtime.in"))
 
     def test_low_severity_is_ignored(self):
         findings = {"config-api/requirements.txt": [

@@ -1,0 +1,99 @@
+name: Requeue green PRs
+
+# Rete di sicurezza per l'auto-merge: GitHub a volte non accoda nella merge
+# queue una PR con auto-merge attivo se lo si è attivato prima che i check
+# partissero (dependabot-automerge.yml e security-autofix.yml lo attivano
+# subito dopo il push). Visto su ComunicaPA (#530): PR CLEAN con check verdi,
+# mai accodata. Senza questo workflow una patch di sicurezza resta ferma in
+# silenzio.
+#
+# Qui: ogni PR aperta con auto-merge attivo, check verdi, CLEAN e fuori coda
+# viene accodata con `gh pr merge` (logica e test: scripts/security/requeue.py,
+# al massimo una volta dopo un'uscita dalla coda per check falliti). PR senza
+# auto-merge (revisione manuale) mai toccate.
+#
+# Token GitHub App: un'accodata fatta con GITHUB_TOKEN non farebbe partire i
+# workflow merge_group e la coda resterebbe ferma. Nessun checkout del codice
+# della PR: gira sempre su main (workflow_run/schedule) e legge solo metadati.
+
+on:
+  # Fine del CI gate di una PR: il momento in cui la PR diventa verde.
+  workflow_run:
+    workflows: ["CI gate"]
+    types: [completed]
+  # Fallback se un evento si perde.
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: requeue-green-prs
+  cancel-in-progress: false
+
+jobs:
+  requeue:
+    name: Requeue
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+
+      # Solo lo script, dal branch di default (mai dalla PR).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/security
+
+      - name: GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          # Accodare = merge: contents/pull-requests; workflows per le PR
+          # dependabot github-actions che toccano .github/workflows/.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Accoda le PR verdi in auto-merge
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api graphql -f owner="${REPO%/*}" -f name="${REPO#*/}" -f query='
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) {
+                pullRequests(states: OPEN, first: 100) {
+                  nodes {
+                    number isDraft mergeStateStatus
+                    autoMergeRequest { enabledAt }
+                    mergeQueueEntry { state }
+                    commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+                    timelineItems(itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT], first: 20) {
+                      nodes { ... on RemovedFromMergeQueueEvent { reason } }
+                    }
+                  }
+                }
+              }
+            }' --jq '.data.repository.pullRequests.nodes' > "$RUNNER_TEMP/prs.json"
+          python3 scripts/security/requeue.py < "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/actions.json"
+          echo "in coda: $(jq -c .queued "$RUNNER_TEMP/actions.json"); da accodare: $(jq -c .requeue "$RUNNER_TEMP/actions.json")"
+          for n in $(jq -r '.requeue[]' "$RUNNER_TEMP/actions.json"); do
+            if gh pr merge "$n" -R "$REPO"; then
+              echo "::notice::#$n accodata nella merge queue (auto-merge attivo ma fuori coda)"
+            else
+              echo "::warning::#$n non accodata"
+            fi
+          done
