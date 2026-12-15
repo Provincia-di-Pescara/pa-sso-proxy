@@ -1,7 +1,7 @@
 # Digest fisso: aggiornato da dependabot con una PR (revisione manuale, vedi
 # dependabot-automerge.yml). Deve corrispondere a IAM_PROXY_REF qui sotto:
 # venv dell'immagine e codice clonato vengono dalla stessa release upstream.
-FROM ghcr.io/italia/iam-proxy-italia:latest@sha256:9946d4bc6a7ea196d72e83226b04976e2901a95ac24e4cfbd0e831f703a0e168
+FROM ghcr.io/italia/iam-proxy-italia:latest@sha256:ffd13f5af1d0ef2e7ca18cad8e4f3fcfaffd2902adab4218f56822ee99681dc5
 
 USER root
 
@@ -21,7 +21,7 @@ RUN echo "pkg refresh: ${PKG_REFRESH}" && apk update && apk upgrade --no-cache
 RUN apk add --no-cache git
 
 # Non visto da dependabot: upstream-check.yml apre una issue a ogni nuova release.
-ARG IAM_PROXY_REF=v3.10.0
+ARG IAM_PROXY_REF=v3.13.0
 RUN git clone --depth 1 --branch "${IAM_PROXY_REF}" \
         https://github.com/italia/iam-proxy-italia.git /tmp/upstream \
     && cp -r /tmp/upstream/iam-proxy-italia-project/. /satosa_proxy/ \

@@ -30,11 +30,38 @@ Aggiunge al backend upstream:
   (``{"locality": "Roma", ...}``), il mapper SATOSA lo copia così com'è
   (``[{"locality": "Roma"}]`` sul claim OIDC). Lo appiattiamo alla ``locality``
   nel callback verso SATOSA (vedi ``_auth_callback_to_satosa``).
+
+Correzioni di interoperabilità con pyeudiw 2.15.0 (trovate col
+wallet-conformance-test di PagoPA, che usa le librerie del wallet IO). Da
+ricontrollare a ogni aggiornamento di pyeudiw: se upstream le corregge, vanno
+tolte.
+
+- ``request_uri`` con ``?state=<id sessione>`` (``_request_uri_with_state``): il
+  ``RequestHandler`` in GET cerca la sessione da ``state`` nella query, ma il
+  ``PreRequestHandler`` pubblica l'URI senza. Le specifiche (RPR-08) vogliono che
+  il wallet chiami ``request_uri`` così com'è, quindi l'id va già dentro;
+- ``ItWalletFederationHandler``: entity configuration con ``iss``/``sub`` =
+  entity ID semplice (``config["entity_id"]``), senza il prefisso
+  ``openid_federation:`` che resta solo nel ``client_id`` OpenID4VP; trust anchor
+  senza chiavi configurate letto dalla sua entity configuration (il ramo upstream
+  indicizza male la risposta e fallisce sempre);
+- ``http_get_async`` di pyeudiw sostituisce ``httpc_params["session"]["timeout"]``
+  con un oggetto aiohttp nel dict condiviso col chiamante: le richieste sync
+  successive (``requests``) falliscono. Lo chiamiamo con una copia.
 """
 
+import copy
+import functools
 import logging
+from urllib.parse import urlencode, urlsplit
 
+from pyeudiw.federation.statements import get_entity_configurations
+from pyeudiw.jwt.utils import decode_jwt_payload
+from pyeudiw.satosa.backends.openid4vp.endpoints import pre_request_endpoint
 from pyeudiw.satosa.backends.openid4vp.openid4vp import OpenID4VPBackend
+from pyeudiw.tools import utils as pyeudiw_utils
+from pyeudiw.trust.exceptions import UnknownTrustAnchor
+from pyeudiw.trust.handler.federation import FederationHandler
 
 from ..proxy_errors import render_proxy_error
 from ..spidsaml2 import (
@@ -81,6 +108,93 @@ def flatten_place_of_birth(attributes: dict) -> dict:
     else:
         del attributes[PLACE_OF_BIRTH_ATTRIBUTE]
     return attributes
+
+
+def _request_uri_with_state(build):
+    """Avvolge ``build_authorization_request_url`` del PreRequestHandler: aggiunge
+    ``state`` (uuid4 per sessione, chiave della sessione nello storage) alla query
+    di ``request_uri``. Parametri senza ``state`` o ``request_uri`` intatti."""
+
+    @functools.wraps(build)
+    def wrapper(scheme, params):
+        request_uri = params.get("request_uri")
+        state = params.get("state")
+        if request_uri and state and "state=" not in (urlsplit(request_uri).query or ""):
+            sep = "&" if urlsplit(request_uri).query else "?"
+            params = {**params, "request_uri": f"{request_uri}{sep}{urlencode({'state': state})}"}
+        return build(scheme, params)
+
+    wrapper._itwallet_state = True
+    return wrapper
+
+
+def _copy_httpc_params(get_async):
+    @functools.wraps(get_async)
+    def wrapper(urls, httpc_params=None):
+        if httpc_params is None:
+            return get_async(urls)
+        return get_async(urls, copy.deepcopy(httpc_params))
+
+    wrapper._itwallet_copy = True
+    return wrapper
+
+
+def _install_pyeudiw_fixes():
+    """Idempotente: applicato all'import del modulo (caricamento del backend)."""
+    build = pre_request_endpoint.build_authorization_request_url
+    if not getattr(build, "_itwallet_state", False):
+        pre_request_endpoint.build_authorization_request_url = _request_uri_with_state(build)
+    get_async = pyeudiw_utils.http_get_async
+    if not getattr(get_async, "_itwallet_copy", False):
+        pyeudiw_utils.http_get_async = _copy_httpc_params(get_async)
+
+
+_install_pyeudiw_fixes()
+
+
+class ItWalletFederationHandler(FederationHandler):
+    """``FederationHandler`` con entity ID senza prefisso e trust anchor senza
+    chiavi configurate letto dalla sua entity configuration.
+
+    ``entity_id``: ``iss``/``sub`` della entity configuration (``client_id`` col
+    prefisso ``openid_federation:`` resta nella config per il ``client_id``
+    OpenID4VP). La libreria del wallet IO rifiuta un ``iss`` che non sia un URL
+    https.
+    """
+
+    def __init__(self, *args, entity_id: str | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if entity_id:
+            self.client_id = entity_id
+
+    def _trust_anchor_jwks(self, trust_anchor_eid: str) -> list:
+        try:
+            jwt = get_entity_configurations(trust_anchor_eid, self.httpc_params, False)[0]
+            if isinstance(jwt, bytes):
+                jwt = jwt.decode("utf-8")
+            payload = decode_jwt_payload(jwt)
+        except Exception as e:
+            raise UnknownTrustAnchor(
+                f"Cannot fetch Trust Anchor '{trust_anchor_eid}' entity configuration: {e}"
+            ) from e
+        if payload.get("iss") != trust_anchor_eid or payload.get("sub") != trust_anchor_eid:
+            raise UnknownTrustAnchor(
+                f"Trust Anchor '{trust_anchor_eid}': entity configuration with unexpected iss/sub"
+            )
+        return list((payload.get("jwks") or {}).get("keys") or [])
+
+    def validate_trust_material(self, chain, trust_source):
+        # Il TA e le sue chiavi le controlla il padre; qui solo il ramo "nessuna chiave".
+        try:
+            trust_anchor_eid = decode_jwt_payload(chain[-1]).get("iss")
+        except Exception:
+            trust_anchor_eid = None
+        if trust_anchor_eid in self.trust_anchors and not self.trust_anchors[trust_anchor_eid]:
+            keys = self._trust_anchor_jwks(trust_anchor_eid)
+            if keys:
+                # Cache per processo: stessa durata della config (ricaricata al reload).
+                self.trust_anchors[trust_anchor_eid] = keys
+        return super().validate_trust_material(chain, trust_source)
 
 
 class ItWalletBackend(OpenID4VPBackend):

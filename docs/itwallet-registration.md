@@ -78,10 +78,20 @@ Nessun SLA trovato nella documentazione.
 
 ## Limiti e punti aperti
 
-- **Entity Configuration `iss`/`sub`**: oggi
-  `openid_federation:https://<host>/OpenID4VP` (comportamento di pyeudiw,
-  identico allo spike di laboratorio). **Da verificare con IPZS durante
-  l'onboarding** se il prefisso è accettato.
+- **Entity Configuration `iss`/`sub`** e `iss` del request object: l'Entity ID
+  semplice `https://<host>/OpenID4VP`. Il prefisso `openid_federation:` resta
+  solo nel `client_id` OpenID4VP (URL di invocazione del wallet). Fino alla
+  v1.1.2 c'era il prefisso anche in `iss`/`sub`, e la libreria del wallet IO
+  lo rifiuta.
+- **Logo obbligatorio**: i metadata del verifier IT-Wallet 1.3+ richiedono
+  `logo_uri`; senza, il pannello non attiva il wallet.
+- **JWKS del trust anchor**: se non è impostato, le chiavi si leggono
+  dall'Entity Configuration del trust anchor (via HTTPS) alla prima
+  verifica. Impostarlo dal pannello è più sicuro: le chiavi restano fissate.
+- **Credenziale richiesta**: solo l'IT-Wallet ID (`urn:it-wallet:eid:1`), che
+  porta `tax_id_code`. La PID (`urn:eudi:pid:it:1`) non ha il codice fiscale
+  (solo `personal_administrative_number`, opzionale), quindi non basta agli
+  applicativi che identificano per CF.
 - **Endpoint `jar_issuer`**: non configurato, perché col trust `federation`
   il wallet non lo usa. Con pyeudiw < 2.10.0 non va attivato in nessun caso
   (aggiornare prima l'immagine base). Nessuna regola nginx
