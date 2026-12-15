@@ -1,0 +1,6 @@
+# pip-audit dei workflow (ci.yml, satosa-tests.yml, security-autofix.yml), installato
+# con --require-hashes in un venv del job: lo scanner e le sue dipendenze sono
+# fissati per hash come tutto il resto. Dependabot lo aggiorna (stessa attesa
+# degli altri lock); compilato con Python 3.12 perché giri sia sui job 3.12 sia 3.15.
+# Lock: rigenerato da scripts/compile-requirements.sh.
+pip-audit==2.10.1

@@ -164,13 +164,36 @@ class BuildPlanTests(unittest.TestCase):
         self.assertFalse(pip_fix.is_manual("cryptography", "config-api/requirements-dev.in"))
         self.assertFalse(pip_fix.is_manual("starlette", "satosa/requirements-runtime.in"))
 
-    def test_low_severity_is_ignored(self):
+    def _low(self, fix_age_hours, sev="LOW"):
         findings = {"config-api/requirements.txt": [
             {"name": "starlette", "version": "0.50.0", "id": "GHSA-low",
              "aliases": [], "fix_versions": ["0.50.2"]}]}
-        net = FakeNet({}, {"GHSA-low": "LOW"})
-        plan = pip_fix.build_plan(findings, {}, NOW, net)
-        self.assertEqual(sum(len(v) for v in plan.values()), 0)
+        net = FakeNet({("starlette", "0.50.0"): (5000, "encode/starlette"),
+                       ("starlette", "0.50.2"): (fix_age_hours, "encode/starlette")},
+                      {"GHSA-low": sev})
+        return pip_fix.build_plan(findings, {}, NOW, net)
+
+    def test_low_medium_wait_30_days(self):
+        # LOW/MEDIUM: stessa attesa di Dependabot (30 giorni), non le 48 h delle HIGH.
+        for sev in ("LOW", "MEDIUM", "MODERATE"):
+            plan = self._low(100, sev)
+            self.assertEqual([i["name"] for i in plan["pending"]], ["starlette"], sev)
+            self.assertIn("30 giorni", plan["pending"][0]["reason"])
+            self.assertEqual(plan["auto"], [])
+
+    def test_low_fixed_after_30_days(self):
+        plan = self._low(31 * 24)
+        self.assertEqual([i["name"] for i in plan["auto"]], ["starlette"])
+        self.assertEqual(plan["auto"][0]["severity"], "LOW")
+
+    def test_high_still_48_hours(self):
+        self.assertEqual([i["name"] for i in self._low(100, "HIGH")["auto"]], ["starlette"])
+        self.assertIn("48 h", self._low(10, "CRITICAL")["pending"][0]["reason"])
+
+    def test_min_age_for(self):
+        self.assertEqual(pip_fix.min_age_for("HIGH"), pip_fix.MIN_AGE)
+        self.assertEqual(pip_fix.min_age_for("UNKNOWN"), pip_fix.MIN_AGE)
+        self.assertEqual(pip_fix.min_age_for("LOW").days, 30)
 
 
 if __name__ == "__main__":

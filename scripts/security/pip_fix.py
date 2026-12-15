@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Correzione autonoma delle vulnerabilità pip (security-autofix.yml).
 
-Per ogni lock con hash del repo esegue pip-audit, tiene le vulnerabilità
-HIGH/CRITICAL (severità da OSV) con versione corretta e sceglie, per pacchetto,
-la versione più bassa che corregge e che:
-  - è pubblicata su PyPI da almeno MIN_AGE (48 h; --force salta solo questo);
+Per ogni lock con hash del repo esegue pip-audit, tiene le vulnerabilità con
+versione corretta (severità da OSV) e sceglie, per pacchetto, la versione più
+bassa che corregge e che:
+  - è pubblicata su PyPI da almeno 48 h se HIGH/CRITICAL (o severità ignota),
+    da almeno 30 giorni se LOW/MEDIUM: stessa attesa di Dependabot per gli
+    aggiornamenti non urgenti (--force salta solo l'età);
   - ha provenienza PEP 740 attestata da PyPI e pubblicata dallo STESSO
     repository della versione attualmente nel lock (mai saltato).
 La correzione è un pin nel file .in (diretta: versione aggiornata;
@@ -25,6 +27,7 @@ import argparse
 import dataclasses
 import datetime as dt
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -35,8 +38,21 @@ import urllib.request
 from typing import Callable, Iterable
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MIN_AGE = dt.timedelta(hours=48)
-PIP_AUDIT = "pip-audit==2.10.1"
+MIN_AGE = dt.timedelta(hours=48)  # HIGH/CRITICAL: eccezione all'attesa di Dependabot
+MIN_AGE_NON_URGENT = dt.timedelta(days=30)  # LOW/MEDIUM: come il cooldown di Dependabot
+URGENT = ("HIGH", "CRITICAL", "UNKNOWN")
+# pip-audit dal PATH: installato nel job da scripts/pip-audit/requirements.txt
+# (lock con hash, aggiornato da Dependabot). PIP_AUDIT per un percorso diverso.
+PIP_AUDIT = os.environ.get("PIP_AUDIT", "pip-audit")
+
+
+def min_age_for(sev: str) -> dt.timedelta:
+    return MIN_AGE if sev in URGENT else MIN_AGE_NON_URGENT
+
+
+def _age_text(age: dt.timedelta) -> str:
+    hours = int(age.total_seconds() // 3600)
+    return f"{age.days} giorni" if hours > 72 else f"{hours} h"
 
 # Firma/identità SPID SAML e CIE: mai auto-merge.
 MANUAL = {"pysaml2", "cryptojwt", "pyeudiw", "satosa", "pyop"}
@@ -158,7 +174,7 @@ class Choice:
 
 
 def choose_version(name: str, current: str, fix_versions: list[str], now: dt.datetime,
-                   get: HttpGet, force: bool = False) -> Choice:
+                   get: HttpGet, force: bool = False, min_age: dt.timedelta = MIN_AGE) -> Choice:
     candidates = sorted((v for v in fix_versions if version_key(v) > version_key(current)),
                         key=version_key)
     if not candidates:
@@ -168,9 +184,9 @@ def choose_version(name: str, current: str, fix_versions: list[str], now: dt.dat
     if not files:
         return Choice(None, "unfixable", f"{cand} non trovata su PyPI")
     published = upload_time(files)
-    if published and not force and now - published < MIN_AGE:
+    if published and not force and now - published < min_age:
         return Choice(None, "pending",
-                      f"{cand} pubblicata il {published:%Y-%m-%d %H:%M} UTC, meno di 48 h fa")
+                      f"{cand} pubblicata il {published:%Y-%m-%d %H:%M} UTC, meno di {_age_text(min_age)} fa")
     cur_repos = provenance_repos(name, current, release_files(name, current, get), get)
     if not cur_repos:
         return Choice(None, "unfixable",
@@ -208,7 +224,7 @@ def edit_infile(text: str, name: str, version: str, advisories: list[str]) -> st
 def run_pip_audit(lock: pathlib.Path) -> list[dict]:
     """pip-audit su un lock con hash; restituisce [{name, version, id, aliases, fix_versions}]."""
     proc = subprocess.run(
-        ["pipx", "run", "--spec", PIP_AUDIT, "pip-audit", "--require-hashes", "--disable-pip",
+        [PIP_AUDIT, "--require-hashes", "--disable-pip",
          "--format", "json", "--progress-spinner", "off", "-r", str(lock)],
         capture_output=True, text=True)
     if proc.returncode not in (0, 1):
@@ -245,10 +261,8 @@ def build_plan(findings: dict[str, list[dict]], locks: dict[str, str], now: dt.d
     plan = {"auto": [], "manual": [], "pending": [], "unfixable": []}
     for entry in by_target.values():
         sev = severity(entry.pop("ids"), get)
-        if sev not in ("HIGH", "CRITICAL", "UNKNOWN"):
-            continue
         choice = choose_version(entry["name"], entry["current"], sorted(entry["fix_versions"]),
-                                now, get, force=force)
+                                now, get, force=force, min_age=min_age_for(sev))
         item = {k: v for k, v in entry.items() if k != "fix_versions"}
         item.update(severity=sev, version=choice.version, reason=choice.reason,
                     advisories=sorted(set(entry["advisories"])))

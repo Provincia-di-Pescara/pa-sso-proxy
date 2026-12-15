@@ -32,7 +32,7 @@ Stato dell'allineamento alla baseline ComunicaPA
 | `release.yml` | tag `v*`, giornaliero 03:30 UTC, dispatch | rebuild condizionato, push per digest, Trivy differenziale, SBOM, attestazioni (`attest-build-provenance` + `actions/attest` con `sbom-path`; `attest-sbom` è deprecata), firma cosign, note di rilascio obbligatorie sui tag stabili (`docs/releases/vX.Y.Z.md`) e release GitHub con note + digest (job `github-release`), smoke stack con login SPID end-to-end (sempre, anche nei rebuild per patch OS), tag `latest` solo dal tag stabile più alto; pubblica solo da `main` o tag `v*` (altri branch solo `dry_run`) |
 | `security-alerts.yml` | giornaliero | issue + fallimento se alert code scanning high/critical aperti |
 | `ghcr-cleanup.yml` | settimanale | digest orfani (report, cancellazione con `GHCR_CLEANUP_DELETE`) |
-| `tool-version-check.yml` | settimanale (lunedì) | Trivy: PR di aggiornamento (token GitHub App, permesso `workflows`, dopo 3 giorni, mai auto-merge); pip-audit: issue `toolchain` dopo 7 giorni |
+| `tool-version-check.yml` | settimanale (lunedì) | Trivy: PR di aggiornamento (token GitHub App, permesso `workflows`, dopo 30 giorni, mai auto-merge); pip-audit non più qui: lock con hash `scripts/pip-audit/`, aggiornato da Dependabot |
 | `upstream-check.yml` | settimanale | issue per nuove release di iam-proxy-italia |
 | `agid-cert-check.yml` | giornaliero + PR che toccano il PEM | issue (label `spid-registry`) se il certificato che firma l'aggregato SPID non è più quello pinnato o scade entro 90 giorni |
 | `dependabot-automerge.yml` | PR dependabot | auto-merge patch/minor solo se la PR ha solo commit dependabot verificati e file dell'ecosistema aggiornato (altrimenti auto-merge tolto); auto-merge anche per i bump solo-digest delle immagini (stesso tag, ogni riga identica tolto `@sha256:`); revisione manuale per major, cambio tag Python, librerie SPID/CIE (`cryptography` solo fuori da config-api) e `iam-proxy-italia` |
@@ -47,7 +47,8 @@ Ogni workflow: permessi minimi a livello di job, `persist-credentials: false`,
 - pip: `.in` + lock con hash, install `--require-hashes` (+ `--no-deps` e `pip check` nei Dockerfile).
 - `scripts/compile-requirements.sh`: immagini Python per digest (`config-api/Dockerfile`, `scripts/pip-compile/Dockerfile`) e pip-tools da lock con hash (`scripts/pip-compile/requirements.txt`).
 - Immagini base e servizi del compose fissati per digest.
-- Dependabot giornaliero con cooldown 7 giorni (14 per le major pip); security update senza cooldown.
+- Dependabot giornaliero con cooldown 30 giorni per pip e Actions (60 per le major pip), 14 per docker/compose (patch di sistema delle immagini); security update senza cooldown. `security-autofix.yml`: HIGH/CRITICAL dopo 48 h, LOW/MEDIUM dopo 30 giorni.
+- pip-audit dei workflow da lock con hash (`scripts/pip-audit/requirements.txt`), installato in un venv del job.
 
 ## Immagini e runtime
 
