@@ -26,7 +26,8 @@ async function get(url) {
   return res;
 }
 
-const unescape = (s) => s.replace(/&amp;/g, "&").replace(/&#x2F;/g, "/").replace(/&#39;/g, "'");
+// &amp; per ultimo: prima trasformerebbe "&amp;#39;" in "'" (doppia decodifica).
+const unescape = (s) => s.replace(/&#x2F;/g, "/").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
 let url = `${BASE}/verifica/start?level=2`;
 for (let step = 0; step < 15; step++) {
