@@ -198,3 +198,33 @@ def test_late_eid_config_recomposes_if_untouched(js):
 def test_navigation_does_not_depend_on_animation_frames(js):
     # rAF si ferma in schede/finestre non disegnate: la partenza non deve dipenderne
     assert "requestAnimationFrame" not in _fn(js, "ssoGo")
+
+
+def test_empty_provider_list_shows_message(js):
+    # M-1: lista vuota dopo il filtro = messaggio, mai pannello vuoto
+    fill = _fn(js, "ssoFillIdps")
+    assert "!items.length" in fill and "disco.spid.no_providers" in fill
+
+
+def test_reduced_motion_close_is_immediate(js):
+    # M-2: con movimento ridotto niente riquadro bianco per 480 ms
+    assert re.search(r"SSO_REDUCED\.matches\s*\?\s*0\s*:\s*480", _fn(js, "ssoPanelClose"))
+
+
+def test_elastic_respects_reduced_motion_and_edge(js):
+    # M-3: niente elastico con movimento ridotto; tocco misurato dal bordo
+    el = _fn(js, "ssoElastic")
+    assert "SSO_REDUCED.matches" in el
+    assert "edge" in el
+
+
+def test_page_wheel_listener_is_passive(js):
+    # M-4: listener sulla finestra passivo, lo scroll della pagina resta sul compositor
+    page = _fn(js, "ssoElasticPage")
+    assert "passive: true" in page and "preventDefault" not in page
+
+
+def test_stale_panel_entry_on_fresh_load_is_replaced(js):
+    # M-5: su caricamento nuovo niente history.back() (ricaricherebbe la pagina)
+    drop = _fn(js, "ssoDropPanelEntry")
+    assert "replaceState" in drop and "persisted" in drop

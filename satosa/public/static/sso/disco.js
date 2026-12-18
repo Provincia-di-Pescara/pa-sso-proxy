@@ -338,6 +338,11 @@ function ssoFillIdps(body, list) {
   search.hidden = items.length <= SSO_SEARCH_MIN;
   input.value = '';
   empty.hidden = true;
+  if (!items.length) {  /* lista vuota (config parziale): messaggio, mai pannello vuoto */
+    empty.textContent = t('disco.spid.no_providers', 'Nessun provider disponibile al momento.');
+    empty.hidden = false;
+    return;
+  }
   input.oninput = function() {
     var q = input.value.trim().toLowerCase(), n = 0;
     grid.querySelectorAll('.idp').forEach(function(x) {
@@ -438,15 +443,21 @@ window.addEventListener('pageshow', function(e) {
   ssoResetGo();
   document.querySelectorAll('.is-ghost').forEach(function(el) { el.classList.remove('is-ghost'); });
   ssoPanelClose({ instant: true, fromHistory: true });
-  ssoDropPanelEntry();
+  ssoDropPanelEntry(true);
 });
 
 /* La voce di cronologia del pannello è rimasta (ricarica, ritorno dall'IdP) ma il
    pannello è chiuso: si torna a quella precedente, che è la stessa pagina. */
-function ssoDropPanelEntry() {
-  if (history.state && history.state.ssoPanel) {
-    try { history.back(); } catch (e) { /* sandbox */ }
-  }
+function ssoDropPanelEntry(persisted) {
+  if (!(history.state && history.state.ssoPanel)) return;
+  try {
+    /* ritorno dalla bfcache: la voce precedente è di questo stesso documento,
+       back() è un passo silenzioso. Caricamento nuovo (ricarica, niente bfcache):
+       la voce precedente è di un documento scartato e back() ricaricherebbe la
+       pagina, quindi si toglie solo il marcatore. */
+    if (persisted) history.back();
+    else history.replaceState(null, '', location.href);
+  } catch (e) { /* sandbox */ }
 }
 
 /* eid-<lang>.json: logo, nome ente, metodi abilitati, link del footer */
@@ -639,7 +650,7 @@ function ssoPanelClose(opts) {
     if (seq !== SSO_PANEL.seq) return;
     done();
     if (from) from.focus({ preventScroll: true });
-  }, 480);
+  }, SSO_REDUCED.matches ? 0 : 480);
 }
 
 /* Elastico oltre il bordo per gli scroll interni (il bounce della pagina resta nativo).
@@ -647,7 +658,7 @@ function ssoPanelClose(opts) {
 function ssoElastic(sc) {
   if (!sc || sc._ssoElastic) return;
   sc._ssoElastic = true;
-  var off = 0, acc = 0, timer = null, ty = null;
+  var off = 0, acc = 0, timer = null, ty = null, edge = null;
   function rub(d) { return (d < 0 ? -1 : 1) * Math.pow(Math.abs(d), 0.7) * 1.6; }
   function apply(v, anim) {
     Array.prototype.forEach.call(sc.children, function(k) {
@@ -659,6 +670,7 @@ function ssoElastic(sc) {
   function atTop() { return sc.scrollTop <= 0; }
   function atBot() { return sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1; }
   sc.addEventListener('wheel', function(e) {
+    if (SSO_REDUCED.matches) return;
     if ((e.deltaY < 0 && atTop()) || (e.deltaY > 0 && atBot())) {
       e.preventDefault();
       acc = Math.max(-220, Math.min(220, acc - e.deltaY * 0.5));
@@ -666,16 +678,22 @@ function ssoElastic(sc) {
       clearTimeout(timer); timer = setTimeout(release, 110);
     }
   }, { passive: false });
-  sc.addEventListener('touchstart', function(e) { ty = e.touches[0].clientY; }, { passive: true });
+  sc.addEventListener('touchstart', function(e) { ty = e.touches[0].clientY; edge = null; }, { passive: true });
   sc.addEventListener('touchmove', function(e) {
-    if (ty === null) return;
-    var d = e.touches[0].clientY - ty;
-    if ((d > 0 && atTop()) || (d < 0 && atBot())) {
-      if (e.cancelable) e.preventDefault();
-      off = rub(d); apply(off);
+    if (ty === null || SSO_REDUCED.matches) return;
+    var y = e.touches[0].clientY, dir = y - ty;
+    ty = y;
+    if ((dir > 0 && atTop()) || (dir < 0 && atBot()) || edge !== null) {
+      /* distanza misurata dal punto in cui si è arrivati al bordo, non dall'inizio del gesto */
+      if (edge === null) edge = y - dir;
+      var d = y - edge;
+      if ((d > 0 && atTop()) || (d < 0 && atBot())) {
+        if (e.cancelable) e.preventDefault();
+        off = rub(d); apply(off);
+      } else { edge = null; if (off) { off = 0; apply(0); } }
     }
   }, { passive: false });
-  sc.addEventListener('touchend', function() { ty = null; if (off) release(); });
+  sc.addEventListener('touchend', function() { ty = null; edge = null; if (off) release(); });
 }
 
 /* Rimbalzo della pagina con rotella/trackpad oltre il bordo (anche se la pagina
@@ -696,14 +714,15 @@ function ssoElasticPage() {
     if (e.target.closest && e.target.closest('.sso-lang-menu')) return;
     var el = document.scrollingElement || document.documentElement;
     var atTop = el.scrollTop <= 0, atBot = el.scrollTop + window.innerHeight >= el.scrollHeight - 1;
+    /* al bordo la pagina non può scorrere in quella direzione: niente da bloccare,
+       listener passivo (lo scroll resta sul thread del compositor) */
     if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBot)) {
-      e.preventDefault();
       acc = Math.max(-220, Math.min(220, acc - e.deltaY * 0.5));
       apply(rub(acc));
       clearTimeout(timer);
       timer = setTimeout(function() { acc = 0; apply(0, true); }, 110);
     }
-  }, { passive: false });
+  }, { passive: true });
 }
 
 /* Trascinamento della maniglia (mobile): oltre 110 px chiude, verso l'alto elastico */

@@ -169,6 +169,7 @@ exec uwsgi \
     --static-map /static/js/spid-idps-default.json=/satosa-conf/spid-idps-default.json \
     --static-map /static/locales=/satosa-conf/locales \
     --static-map /static=/satosa_proxy/static \
+    --static-expires '/satosa_proxy/static/spid/idp/.*\.svg 86400' \
     --log-drain '^\[pid: [0-9]+\|app: -?[0-9]+\|req: -?[0-9]+/[0-9]+\] 127\.0\.0\.1 \(\) \{[^}]*\} \[[^]]*\] GET /\.well-known/openid-configuration => generated [0-9]+ bytes in [0-9]+ msecs \(HTTP/1\.[01] 200\)' \
     --route-if-not 'empty:${CONTENT_TYPE} addvar:HTTP_CONTENT_TYPE=${CONTENT_TYPE}' \
     --route-if-not 'equal:${PATH_INFO};/.well-known/openid-configuration last:' \
