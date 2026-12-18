@@ -31,6 +31,7 @@ description:
     screenshots:
       - docs/screenshots/dashboard.png
       - docs/screenshots/login.png
+      - docs/screenshots/login-mobile.png
   en:
     shortDescription: "SPID/CIE/eIDAS SSO proxy for Italian Public Administration."
     longDescription: |
@@ -48,6 +49,7 @@ description:
     screenshots:
       - docs/screenshots/dashboard.png
       - docs/screenshots/login.png
+      - docs/screenshots/login-mobile.png
 legal:
   license: "EUPL-1.2"
   mainCopyrightOwner: "Provincia di Pescara"
