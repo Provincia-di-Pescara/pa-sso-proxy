@@ -1,4 +1,4 @@
-"""Tab IT-Wallet nella discovery: parsing statico di disco.html.
+"""Tessera IT-Wallet nella discovery: parsing statico di disco.html.
 
 Host: file del repo; container: /satosa_proxy/static/disco.html. Skip se assente.
 """
@@ -26,17 +26,12 @@ def html():
     return src
 
 
-def test_itwallet_tab_present_hidden_by_default(html):
-    btn = re.search(r'<button[^>]*id="tab-itwallet"[^>]*>', html, re.S)
-    assert btn, "bottone tab-itwallet assente"
-    assert 'aria-controls="panel-itwallet"' in btn.group(0)
-    assert 'role="tab"' in btn.group(0)
-    assert 'style="display:none"' in btn.group(0)
-    panel = re.search(r'<div[^>]*id="panel-itwallet"[^>]*>', html, re.S)
-    assert panel, "pannello panel-itwallet assente"
-    assert "hidden" in panel.group(0).split("panel-itwallet", 1)[1]
-    assert 'role="tabpanel"' in panel.group(0)
-    # marchio bianco su riquadro navy (tab) e sul pulsante blu: quello blu sparirebbe
+def test_itwallet_tile_present_hidden_by_default(html):
+    tile = re.search(r'<a[^>]*id="tile-itwallet"[^>]*>', html, re.S)
+    assert tile, "tessera tile-itwallet assente"
+    assert 'data-method="itwallet"' in tile.group(0)
+    assert re.search(r"\bhidden\b", tile.group(0)), "tile-itwallet visibile prima di ssoEnable"
+    # marchio bianco sul riquadro navy della tessera: quello blu sparirebbe
     assert "/static/itwallet/it-wallet-mark-white.svg" in html
     white = Path(__file__).resolve().parents[1] / "public" / "static" / "itwallet" / "it-wallet-mark-white.svg"
     if white.is_file():

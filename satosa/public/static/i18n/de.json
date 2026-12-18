@@ -11,7 +11,6 @@
   "disco.title": "Anmeldung im geschützten Bereich",
   "disco.lead": "Wählen Sie, wie Sie sich anmelden möchten.",
   "disco.app_ctx_label": "Sie melden sich an bei",
-  "disco.tabs_label": "Authentifizierungsmethode",
   "disco.legal_entity.note_html": "<strong>Zugang im Namen eines Unternehmens.</strong> Verwenden Sie SPID mit einer Identität zur beruflichen Nutzung der juristischen Person. CIE und eIDAS stehen für diese Art des Zugangs nicht zur Verfügung.",
 
   "disco.spid.description_html": "Das <strong>öffentliche System für digitale Identität</strong> ermöglicht Ihnen den Zugang zu den Online-Diensten der italienischen öffentlichen Verwaltung mit einer einzigen Identität, ausgestellt von einem der akkreditierten Anbieter.",
@@ -19,7 +18,6 @@
   "disco.spid.get": "Sie haben kein SPID?",
   "disco.spid.help": "Brauchen Sie Hilfe?",
   "disco.spid.button": "Anmelden mit SPID",
-  "disco.spid.what_is": "Was ist SPID?",
   "disco.spid.idp_title": "Wählen Sie Ihren Identitätsanbieter",
   "disco.spid.idp_subtitle": "Melden Sie sich mit Ihren vorhandenen SPID-Zugangsdaten an.",
   "disco.spid.no_providers": "Derzeit ist kein Anbieter verfügbar.",
@@ -29,13 +27,11 @@
   "disco.cie.more_info": "Weitere Informationen zur CIE",
   "disco.cie.get": "Sie haben keine CIE?",
   "disco.cie.button": "Anmelden mit CIE",
-  "disco.cie.what_is": "Was ist die CIE?",
   "disco.cie.ministry_logo_alt": "Italienisches Innenministerium",
 
   "disco.eidas.description": "Für Bürgerinnen und Bürger der Europäischen Union: Melden Sie sich über den italienischen eIDAS-Knoten mit der digitalen Identität Ihres Landes an.",
   "disco.eidas.more_info": "Weitere Informationen zu eIDAS",
   "disco.eidas.button": "Anmelden mit eIDAS",
-  "disco.eidas.what_is": "Was ist eIDAS?",
   "disco.eidas.eu": "Europäische Union",
 
   "footer.privacy": "Datenschutz",
@@ -104,6 +100,19 @@
   "disco.itwallet.tab": "IT-Wallet",
   "disco.itwallet.description": "Verwenden Sie die in der App IO gespeicherten digitalen Dokumente: Scannen Sie einen QR-Code oder öffnen Sie die App auf Ihrem Smartphone.",
   "disco.itwallet.button": "Mit IT-Wallet anmelden",
-  "disco.itwallet.what_is": "Was ist IT-Wallet?",
-  "disco.itwallet.more_info": "Weitere Informationen zu IT-Wallet"
+  "disco.itwallet.more_info": "Weitere Informationen zu IT-Wallet",
+
+  "disco.tile.spid": "Mit Ihrem Anbieter",
+  "disco.tile.cie": "Personalausweis",
+  "disco.tile.itwallet": "IO-App",
+  "disco.tile.eidas": "EU-Bürger",
+  "disco.help.prompt": "Nicht sicher, was Sie wählen sollen?",
+  "disco.help.action": "Wir helfen Ihnen",
+  "disco.help.title": "Welche digitale Identität?",
+  "disco.help.subtitle": "Alle sind gleichwertig",
+  "disco.spid.search": "Anbieter suchen",
+  "disco.spid.no_match": "Kein Anbieter mit diesem Namen",
+  "disco.go.loading": "Wird geöffnet…",
+  "disco.go.redirect": "Wir leiten Sie zur Website von {name} weiter",
+  "common.close": "Schließen"
 }

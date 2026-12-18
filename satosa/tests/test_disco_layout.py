@@ -1,7 +1,7 @@
-"""Layout della discovery: pila di pulsanti su mobile, segmenti su desktop.
+"""Layout della discovery: tessere di metodo, pannello unico, animazioni.
 
-Parsing statico di disco.html / sso.css. Host: file del repo; container:
-/satosa_proxy/static/. Skip se assenti.
+Parsing statico di disco.html / sso/disco.js / sso/disco.css. Host: file del repo;
+container: /satosa_proxy/static/. Skip se assenti.
 """
 import re
 from pathlib import Path
@@ -24,51 +24,26 @@ def html():
     return (_DIR / "disco.html").read_text(encoding="utf-8")
 
 
-def _panel(html, name):
-    start = html.index(f'id="panel-{name}"')
-    nxt = [html.find(f'id="panel-{m}"', start + 1) for m in METHODS]
-    nxt = [i for i in nxt if i > start]
-    end = min(nxt) if nxt else html.index("</main>")
-    return html[start:end]
+@pytest.fixture(scope="module")
+def js():
+    return (_DIR / "sso" / "disco.js").read_text(encoding="utf-8")
 
 
-def _open_tag(html, name):
-    m = re.search(rf'<div[^>]*id="panel-{name}"[^>]*>', html, re.S)
-    assert m, f"panel-{name} assente"
-    return m.group(0)
+@pytest.fixture(scope="module")
+def css():
+    return (_DIR / "sso" / "disco.css").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", METHODS)
-def test_each_method_has_button_and_info(html, name):
-    block = _panel(html, name)
-    assert 'class="mth-btn' in block
-    assert f'aria-controls="info-{name}"' in block
-    assert f'id="info-{name}"' in block
-    assert re.search(rf'<div[^>]*id="info-{name}"[^>]*\bhidden\b', block), "info non nascosta di default"
+def _tile(html, name):
+    m = re.search(rf'<(button|a)[^>]*id="tile-{name}"[^>]*>', html, re.S)
+    assert m, f"tile-{name} assente"
+    return m
 
 
-def test_optional_panels_hidden_until_enabled(html):
-    for name in ("cie", "itwallet", "eidas"):
-        assert re.search(r"\bhidden\b", _open_tag(html, name).split(f"panel-{name}", 1)[1])
-    assert not re.search(r"\bhidden\b", _open_tag(html, "spid").split("panel-spid", 1)[1])
-
-
-def test_no_old_tab_only_markup(html):
-    assert 'onclick="ssoToggleSpidList()"' not in html
-    assert 'class="cie-panel"' not in html
-
-
-def test_sync_tabs_hides_bar_with_single_method():
-    html = (_DIR / "sso" / "disco.js").read_text(encoding="utf-8")
-    m = re.search(r"function ssoSyncTabs\(\)\s*\{(.*?)\n\}", html, re.S)
-    assert m, "ssoSyncTabs assente"
-    assert "< 2" in m.group(1)
-
-
-def test_css_breakpoint():
-    css = (_DIR / "sso" / "sso.css").read_text(encoding="utf-8")
-    assert "@media (min-width: 768px)" in css
-    assert ".mth-btn" in css
+def _rule(css, selector):
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    assert m, f"regola {selector} assente"
+    return m.group(1)
 
 
 def test_logic_in_external_js(html):
@@ -76,4 +51,46 @@ def test_logic_in_external_js(html):
     assert '<script src="/static/sso/idp-logos.js"></script>' in html
     assert '<script src="/static/sso/disco.js"></script>' in html
     assert not re.search(r"<script>\s*\S", html, re.IGNORECASE)
-    assert (_DIR / "sso" / "disco.js").is_file()
+    assert '<link rel="stylesheet" href="/static/sso/disco.css">' in html
+
+
+def test_tiles_for_all_methods(html):
+    assert _tile(html, "spid").group(1) == "button"
+    for name in METHODS[1:]:
+        m = _tile(html, name)
+        assert m.group(1) == "a"
+        assert re.search(r"\bhidden\b", m.group(0)), f"tile-{name} visibile prima di ssoEnable"
+        assert f'data-method="{name}"' in m.group(0)
+    assert 'id="mtiles"' in html and 'id="help-open"' in html
+
+
+def test_no_old_markup(html, js, css):
+    src = html + js + css
+    for old in ("sso-tabs", 'role="tab"', "mth-more", "spid-toggle", "cdn.jsdelivr.net"):
+        assert old not in src, old
+
+
+def test_compose_once_with_timeout(js):
+    assert "function ssoComposeMethods(" in js
+    assert "1500" in js
+    assert "function ssoEnable(name, url)" in js
+
+
+def test_css_breakpoint_and_reduced_motion(css):
+    assert "@media (min-width: 768px)" in css
+    assert "prefers-reduced-motion: reduce" in css
+
+
+def test_tiles_do_not_move_on_entry(css):
+    rule = _rule(css, ".is-ready .mtile")
+    assert "clip-path" in rule
+    assert "translate" not in rule
+
+
+def test_shared_css_keeps_other_pages_classes():
+    # sso.css resta il CSS di errore/QR: le classi della sola disco stanno in disco.css
+    shared = (_DIR / "sso" / "sso.css").read_text(encoding="utf-8")
+    for gone in (".mth", ".idp-", ".sso-tab", ".trust"):
+        assert gone not in shared, gone
+    for kept in (".sso-card", ".btn-primary", ".sso-lang", ".sso-err-icon", ".sr-only"):
+        assert kept in shared, kept

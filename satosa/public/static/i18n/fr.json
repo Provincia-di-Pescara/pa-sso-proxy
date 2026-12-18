@@ -11,7 +11,6 @@
   "disco.title": "Accédez à l'espace réservé",
   "disco.lead": "Choisissez comment vous connecter.",
   "disco.app_ctx_label": "Vous accédez à",
-  "disco.tabs_label": "Méthode d'authentification",
   "disco.legal_entity.note_html": "<strong>Accès pour le compte d'une entreprise.</strong> Utilisez SPID avec une identité à usage professionnel de la personne morale. CIE et eIDAS ne sont pas disponibles pour ce type d'accès.",
 
   "disco.spid.description_html": "Le <strong>Système public d'identité numérique</strong> vous permet d'accéder aux services en ligne de l'Administration publique italienne avec une identité unique, délivrée par l'un des fournisseurs accrédités.",
@@ -19,7 +18,6 @@
   "disco.spid.get": "Vous n'avez pas SPID ?",
   "disco.spid.help": "Besoin d'aide ?",
   "disco.spid.button": "Se connecter avec SPID",
-  "disco.spid.what_is": "Qu'est-ce que SPID ?",
   "disco.spid.idp_title": "Choisissez votre fournisseur d'identité",
   "disco.spid.idp_subtitle": "Connectez-vous avec les identifiants SPID que vous possédez déjà.",
   "disco.spid.no_providers": "Aucun fournisseur disponible pour le moment.",
@@ -29,13 +27,11 @@
   "disco.cie.more_info": "En savoir plus sur la CIE",
   "disco.cie.get": "Vous n'avez pas de CIE ?",
   "disco.cie.button": "Se connecter avec CIE",
-  "disco.cie.what_is": "Qu'est-ce que la CIE ?",
   "disco.cie.ministry_logo_alt": "Ministère de l'Intérieur italien",
 
   "disco.eidas.description": "Pour les citoyens de l'Union européenne : connectez-vous avec l'identité numérique de votre pays via le nœud eIDAS italien.",
   "disco.eidas.more_info": "En savoir plus sur eIDAS",
   "disco.eidas.button": "Se connecter avec eIDAS",
-  "disco.eidas.what_is": "Qu'est-ce qu'eIDAS ?",
   "disco.eidas.eu": "Union européenne",
 
   "footer.privacy": "Confidentialité",
@@ -104,6 +100,19 @@
   "disco.itwallet.tab": "IT-Wallet",
   "disco.itwallet.description": "Utilisez les documents numériques conservés dans l'application IO : scannez un code QR ou ouvrez l'application sur votre smartphone.",
   "disco.itwallet.button": "Se connecter avec IT-Wallet",
-  "disco.itwallet.what_is": "Qu'est-ce qu'IT-Wallet ?",
-  "disco.itwallet.more_info": "En savoir plus sur IT-Wallet"
+  "disco.itwallet.more_info": "En savoir plus sur IT-Wallet",
+
+  "disco.tile.spid": "Avec votre fournisseur",
+  "disco.tile.cie": "Carte d'identité",
+  "disco.tile.itwallet": "Application IO",
+  "disco.tile.eidas": "Citoyens de l'UE",
+  "disco.help.prompt": "Vous ne savez pas lequel choisir ?",
+  "disco.help.action": "On vous aide",
+  "disco.help.title": "Quelle identité numérique ?",
+  "disco.help.subtitle": "Elles ont toutes la même valeur",
+  "disco.spid.search": "Rechercher le fournisseur",
+  "disco.spid.no_match": "Aucun fournisseur avec ce nom",
+  "disco.go.loading": "Ouverture en cours…",
+  "disco.go.redirect": "Nous vous redirigeons vers le site de {name}",
+  "common.close": "Fermer"
 }

@@ -8,6 +8,7 @@
   <meta name="robots" content="noindex,nofollow">
   <link id="page-favicon" rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/sso/sso.css">
+  <link rel="stylesheet" href="/static/sso/disco.css">
 </head>
 <body>
 <div class="sso">
@@ -81,130 +82,97 @@
         CIE ed eIDAS non sono disponibili per questo tipo di accesso.
       </p>
 
-      <!-- SELETTORE A SEGMENTI (solo desktop, >=768px; nascosto con un solo metodo) -->
-      <div class="sso-tabs" role="tablist" aria-label="Metodo di autenticazione" data-i18n-attr="aria-label:disco.tabs_label">
+      <!-- METODI: tessere alla pari. Le opzionali restano hidden finché eid-<lang>.json
+           non le abilita (ssoEnable); la griglia si compone una sola volta (ssoComposeMethods). -->
+      <div class="mtiles" id="mtiles" data-count="1">
 
-        <button class="sso-tab sso-tab--active" id="tab-spid" role="tab"
-                aria-selected="true" aria-controls="panel-spid" type="button" data-method="spid">
-          <span class="sso-tab-ico"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
-          <span>SPID</span>
+        <button class="mtile" id="tile-spid" data-method="spid" type="button">
+          <span class="mtile-ico mtile-ico--spid"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name">SPID</span>
+            <span class="mtile-sub" data-i18n="disco.tile.spid">Con il tuo gestore</span>
+            <span class="mtile-solo" data-i18n="disco.spid.button">Entra con SPID</span>
+          </span>
         </button>
 
-        <button class="sso-tab" id="tab-cie" role="tab"
-                aria-selected="false" aria-controls="panel-cie" type="button" data-method="cie" tabindex="-1" style="display:none">
-          <span class="sso-tab-ico"><img src="/static/cie/cie_white.svg" alt=""></span>
-          <span>CIE</span>
-        </button>
+        <a class="mtile" id="tile-cie" data-method="cie" href="#" aria-label="Entra con CIE" data-i18n-attr="aria-label:disco.cie.button" hidden>
+          <span class="mtile-ico mtile-ico--cie"><img src="/static/cie/cie_white.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name">CIE</span>
+            <span class="mtile-sub" data-i18n="disco.tile.cie">Carta d'Identità</span>
+          </span>
+        </a>
 
-        <button class="sso-tab" id="tab-itwallet" role="tab"
-                aria-selected="false" aria-controls="panel-itwallet" type="button" data-method="itwallet" tabindex="-1" style="display:none">
-          <span class="sso-tab-ico"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
-          <span data-i18n="disco.itwallet.tab">IT-Wallet</span>
-        </button>
+        <a class="mtile" id="tile-itwallet" data-method="itwallet" href="#" aria-label="Entra con IT-Wallet" data-i18n-attr="aria-label:disco.itwallet.button" hidden>
+          <span class="mtile-ico mtile-ico--itwallet"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name" data-i18n="disco.itwallet.tab">IT-Wallet</span>
+            <span class="mtile-sub" data-i18n="disco.tile.itwallet">App IO</span>
+          </span>
+        </a>
 
-        <button class="sso-tab" id="tab-eidas" role="tab"
-                aria-selected="false" aria-controls="panel-eidas" type="button" data-method="eidas" tabindex="-1" style="display:none">
-          <span class="sso-tab-ico"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
-          <span>eIDAS</span>
-        </button>
+        <a class="mtile" id="tile-eidas" data-method="eidas" href="#" aria-label="Entra con eIDAS" data-i18n-attr="aria-label:disco.eidas.button" hidden>
+          <span class="mtile-ico mtile-ico--eidas"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name">eIDAS</span>
+            <span class="mtile-sub" data-i18n="disco.tile.eidas">Cittadini UE</span>
+          </span>
+        </a>
 
-      </div><!-- /sso-tabs -->
+      </div><!-- /mtiles -->
 
-      <!-- METODI: pila su mobile, pannello del segmento scelto su desktop.
-           I pannelli opzionali restano hidden finché eid-<lang>.json non li abilita (ssoEnable). -->
-      <div class="mth-list">
+      <p class="mhelp" id="mhelp">
+        <span data-i18n="disco.help.prompt">Non sai quale scegliere?</span>
+        <button type="button" id="help-open" data-i18n="disco.help.action">Ti aiutiamo</button>
+      </p>
 
-        <!-- SPID -->
-        <div class="sso-tab-panel mth" id="panel-spid" role="tabpanel" aria-labelledby="tab-spid">
-          <button class="mth-btn" id="spid-toggle" aria-expanded="false"
-                  aria-controls="spid-idp-panel" type="button">
-            <span class="mth-ico"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.spid.button">Entra con SPID</span>
-            <span class="mth-chev">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </button>
-          <div class="idp-panel" id="spid-idp-panel" hidden>
-            <div class="idp-panel-head">
-              <p class="t" data-i18n="disco.spid.idp_title">Scegli il tuo gestore di identità</p>
-              <p class="s" data-i18n="disco.spid.idp_subtitle">Accedi con le credenziali SPID che già possiedi.</p>
-            </div>
-            <div class="idp-grid" id="spid-idp-list">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-spid">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.spid.what_is">Cos'è SPID?</span>
-          </button>
-          <div class="mth-info" id="info-spid" hidden>
+      <!-- Testi del pannello di aiuto (tradotti da ssoApplyI18n, copiati nel pannello all'apertura) -->
+      <div id="help-src" hidden>
+        <div class="mdesc" data-for="spid">
+          <span class="mtile-ico mtile-ico--spid"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name">SPID</p>
             <p data-i18n-html="disco.spid.description_html">Il <strong>Sistema Pubblico di Identità Digitale</strong> ti permette di accedere ai servizi online della Pubblica Amministrazione con un'unica identità, rilasciata da uno dei gestori accreditati.</p>
-            <div class="mth-links">
+            <p class="mdesc-links">
               <a href="https://www.spid.gov.it/" target="_blank" rel="noopener" data-i18n="disco.spid.more_info">Maggiori informazioni su SPID</a>
               <a href="https://www.spid.gov.it/richiedi-spid" target="_blank" rel="noopener" data-i18n="disco.spid.get">Non hai SPID?</a>
               <a href="https://www.spid.gov.it/serve-aiuto" target="_blank" rel="noopener" data-i18n="disco.spid.help">Serve aiuto?</a>
-            </div>
+            </p>
           </div>
         </div>
-
-        <!-- CIE -->
-        <div class="sso-tab-panel mth" id="panel-cie" role="tabpanel" aria-labelledby="tab-cie" hidden>
-          <a class="mth-btn" id="cie-login-btn" href="#">
-            <span class="mth-ico"><img src="/static/cie/cie_white.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.cie.button">Entra con CIE</span>
-          </a>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-cie">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.cie.what_is">Cos'è la CIE?</span>
-          </button>
-          <div class="mth-info" id="info-cie" hidden>
+        <div class="mdesc" data-for="cie">
+          <span class="mtile-ico mtile-ico--cie"><img src="/static/cie/cie_white.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name">CIE</p>
             <p data-i18n-html="disco.cie.description_html">La <strong>Carta d'Identità Elettronica</strong>: accedi con l'app CieID sullo smartphone oppure con un lettore di smart card.</p>
-            <div class="mth-links">
+            <p class="mdesc-links">
               <a href="https://www.cartaidentita.interno.gov.it/" target="_blank" rel="noopener" data-i18n="disco.cie.more_info">Maggiori informazioni su CIE</a>
               <a href="https://www.cartaidentita.interno.gov.it/richiedi-cie/" target="_blank" rel="noopener" data-i18n="disco.cie.get">Non hai la CIE?</a>
-            </div>
+            </p>
           </div>
         </div>
-
-        <!-- IT-Wallet -->
-        <div class="sso-tab-panel mth" id="panel-itwallet" role="tabpanel" aria-labelledby="tab-itwallet" hidden>
-          <a class="mth-btn" id="itwallet-login-btn" href="#">
-            <span class="mth-ico"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.itwallet.button">Entra con IT-Wallet</span>
-          </a>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-itwallet">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.itwallet.what_is">Cos'è IT-Wallet?</span>
-          </button>
-          <div class="mth-info" id="info-itwallet" hidden>
+        <div class="mdesc" data-for="itwallet">
+          <span class="mtile-ico mtile-ico--itwallet"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name" data-i18n="disco.itwallet.tab">IT-Wallet</p>
             <p data-i18n="disco.itwallet.description">Usa i documenti digitali custoditi nell'app IO: inquadra un codice QR oppure apri l'app sullo smartphone.</p>
           </div>
         </div>
-
-        <!-- eIDAS -->
-        <div class="sso-tab-panel mth" id="panel-eidas" role="tabpanel" aria-labelledby="tab-eidas" hidden>
-          <a class="mth-btn" id="eidas-login-btn" href="#">
-            <span class="mth-ico"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.eidas.button">Entra con eIDAS</span>
-          </a>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-eidas">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.eidas.what_is">Cos'è eIDAS?</span>
-          </button>
-          <div class="mth-info" id="info-eidas" hidden>
+        <div class="mdesc" data-for="eidas">
+          <span class="mtile-ico mtile-ico--eidas"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name">eIDAS</p>
             <p data-i18n="disco.eidas.description">Per i cittadini dell'Unione Europea: accedi con l'identità digitale del tuo Paese tramite il nodo eIDAS italiano.</p>
-            <div class="mth-links">
+            <p class="mdesc-links">
               <a href="https://www.agid.gov.it/it/piattaforme/eidas" target="_blank" rel="noopener" data-i18n="disco.eidas.more_info">Maggiori informazioni su eIDAS</a>
-            </div>
+            </p>
           </div>
         </div>
+      </div>
 
-      </div><!-- /mth-list -->
-
-      <!-- LOGHI ISTITUZIONALI: su mobile quelli dei metodi visibili, su desktop solo quello del metodo scelto -->
+      <!-- LOGHI ISTITUZIONALI dei metodi visibili -->
       <div class="trust">
-        <img class="is-sel" data-for="spid" src="/static/spid/spid-agid-logo-lb.png" alt="Logo SPID - AGID - Agenzia per l'Italia Digitale" data-i18n-attr="alt:disco.spid.agid_logo_alt">
+        <img data-for="spid" src="/static/spid/spid-agid-logo-lb.png" alt="Logo SPID - AGID - Agenzia per l'Italia Digitale" data-i18n-attr="alt:disco.spid.agid_logo_alt">
         <img data-for="cie" src="/static/cie/ministero@2x.png" alt="Ministero dell'Interno" data-i18n-attr="alt:disco.cie.ministry_logo_alt" hidden>
         <span class="trust-eu" data-for="eidas" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">

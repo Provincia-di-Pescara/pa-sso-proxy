@@ -76,6 +76,7 @@ function ssoSetLang(lang) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+  document.body.classList.add('is-in');  /* rivelazione di ingresso */
   var sel = document.getElementById('sso-lang-select');
   if (sel) {
     sel.value = SSO_LANG;
@@ -102,93 +103,61 @@ if (LEGAL_ENTITY) {
    e rifiuta comunque gli IdP di test chiesti da altri client. */
 var VERIFICA = new URLSearchParams(window.location.search).get('verifica') === '1';
 
-/* Metodi: su mobile (<768px) tutti i pannelli abilitati sono in pila; su desktop
-   i segmenti mostrano solo il pannello scelto (classe is-unselected sugli altri). */
-function ssoVisibleTabs() {
-  return Array.prototype.filter.call(document.querySelectorAll('.sso-tab'), function(t) {
-    return t.style.display !== 'none';
-  });
-}
+/* Metodi: tessere alla pari. SPID sempre; gli altri solo se eid-<lang>.json ha il
+   login_url (ssoEnable). La griglia si compone UNA volta (ssoComposeMethods), dopo il
+   JSON o dopo SSO_COMPOSE_TIMEOUT: le tessere non si riorganizzano sotto il dito. */
+var SSO_COMPOSE_TIMEOUT = 1500;
+var SSO_COMPOSED = false;
 
-function ssoTab(name) {
-  document.querySelectorAll('.sso-tab').forEach(function(t) {
-    var on = t.getAttribute('data-method') === name;
-    t.classList.toggle('sso-tab--active', on);
-    t.setAttribute('aria-selected', on ? 'true' : 'false');
-    t.tabIndex = on ? 0 : -1;
-  });
-  document.querySelectorAll('.mth').forEach(function(p) {
-    p.classList.toggle('is-unselected', p.id !== 'panel-' + name);
-  });
-  document.querySelectorAll('.trust [data-for]').forEach(function(el) {
-    el.classList.toggle('is-sel', el.getAttribute('data-for') === name);
-  });
-}
-
-/* Metodo abilitato da eid-<lang>.json: segmento, pannello, logo e URL di login */
+/* Metodo abilitato da eid-<lang>.json: tessera, logo istituzionale e URL di login */
 function ssoEnable(name, url) {
-  var tab = document.getElementById('tab-' + name);
-  var panel = document.getElementById('panel-' + name);
-  var btn = document.getElementById(name + '-login-btn');
-  if (tab) tab.style.display = '';
-  if (panel) panel.hidden = false;
-  if (btn) btn.href = url;
+  var tile = document.getElementById('tile-' + name);
+  if (tile) { tile.hidden = false; tile.href = url; }
   document.querySelectorAll('.trust [data-for="' + name + '"]').forEach(function(el) { el.hidden = false; });
 }
 
-/* Con un solo metodo la barra a segmenti non serve; il segmento scelto deve essere visibile */
-function ssoSyncTabs() {
-  var tabs = ssoVisibleTabs();
-  var bar = document.querySelector('.sso-tabs');
-  if (bar) bar.hidden = tabs.length < 2;
-  var cur = document.querySelector('.sso-tab--active');
-  if (!cur || tabs.indexOf(cur) < 0) cur = tabs[0];
-  if (cur) ssoTab(cur.getAttribute('data-method'));
+function ssoVisibleTiles() {
+  return Array.prototype.filter.call(document.querySelectorAll('#mtiles .mtile'), function(t) {
+    return !t.hidden;
+  });
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-  document.querySelectorAll('.sso-tab').forEach(function(t) {
-    t.addEventListener('click', function() { ssoTab(t.getAttribute('data-method')); });
-  });
-  /* frecce tra i segmenti (tablist ARIA, roving tabindex) */
-  var bar = document.querySelector('.sso-tabs');
-  if (bar) bar.addEventListener('keydown', function(e) {
-    var tabs = ssoVisibleTabs();
-    var i = tabs.indexOf(document.activeElement);
-    if (i < 0) return;
-    var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (j === undefined) return;
-    e.preventDefault();
-    var next = tabs[(j + tabs.length) % tabs.length];
-    ssoTab(next.getAttribute('data-method'));
-    next.focus();
-  });
-  /* "Cos'è …?" (solo mobile: su desktop la descrizione è sempre visibile) */
-  document.querySelectorAll('.mth-more').forEach(function(b) {
-    b.addEventListener('click', function() {
-      var info = document.getElementById(b.getAttribute('aria-controls'));
-      var open = b.getAttribute('aria-expanded') === 'true';
-      b.setAttribute('aria-expanded', open ? 'false' : 'true');
-      if (info) info.hidden = open;
-    });
-  });
-  var spid = document.getElementById('spid-toggle');
-  if (spid) spid.addEventListener('click', ssoToggleSpidList);
-  ssoSyncTabs();
-});
-
-/* Toggle SPID IdP panel */
-function ssoToggleSpidList() {
-  var btn = document.getElementById('spid-toggle');
-  var panel = document.getElementById('spid-idp-panel');
-  if (!btn || !panel) return;
-  var open = btn.getAttribute('aria-expanded') === 'true';
-  btn.setAttribute('aria-expanded', open ? 'false' : 'true');
-  panel.hidden = open;
-  if (!open) {
-    ssoLoadIdps();
+/* data = contenuto di eid-<lang>.json, oppure null (timeout/errore: solo SPID) */
+function ssoComposeMethods(data) {
+  if (SSO_COMPOSED) return;
+  SSO_COMPOSED = true;
+  var d = data && data.digital_id;
+  if (d) {
+    var cie = d.cie;
+    if (!LEGAL_ENTITY && cie && cie.login_url && cie.login_url !== '#') {
+      ssoEnable('cie', cie.login_url);
+    }
+    /* IT-Wallet: in modalita test solo da /verifica o client con IdP di test */
+    var itw = d.itwallet;
+    if (itw && itw.login_url && !LEGAL_ENTITY && (!itw.test_only || VERIFICA)) {
+      ssoEnable('itwallet', itw.login_url);
+    }
+    var eidas = d.eidas;
+    if (!LEGAL_ENTITY && eidas && eidas.login_url) {
+      ssoEnable('eidas', eidas.login_url);
+    }
   }
+  var tiles = ssoVisibleTiles();
+  var box = document.getElementById('mtiles');
+  tiles.forEach(function(t, i) {
+    t.classList.toggle('mtile--wide', tiles.length === 1 || (tiles.length === 3 && i === 2));
+    t.style.setProperty('--i', i);
+  });
+  if (box) {
+    box.setAttribute('data-count', String(tiles.length));
+    box.style.setProperty('--n', tiles.length);
+    box.classList.add('is-ready');
+  }
+  var help = document.getElementById('mhelp');
+  if (help) help.hidden = tiles.length < 2;
 }
+
+setTimeout(function() { ssoComposeMethods(null); }, SSO_COMPOSE_TIMEOUT);
 
 /* Fisher-Yates shuffle */
 function ssoShuffle(arr) {
@@ -253,7 +222,7 @@ function ssoMakeDot() {
   return span;
 }
 
-/* Load locale strings — configure logo, ente name, CIE tab, footer links */
+/* eid-<lang>.json: logo, nome ente, metodi abilitati, link del footer */
 (function() {
   fetch('/static/locales/eid-' + SSO_LANG + '.json')
     .then(function(r) { return r.json(); })
@@ -291,25 +260,7 @@ function ssoMakeDot() {
         if (nameEl) nameEl.textContent = regionName;
       }
 
-      /* CIE tab — show only if login_url is configured */
-      var cie = data && data.digital_id && data.digital_id.cie;
-      if (!LEGAL_ENTITY && cie && cie.login_url && cie.login_url !== '#' && cie.login_url !== '') {
-        ssoEnable('cie', cie.login_url);
-      }
-
-      /* eIDAS tab — show only if login_url is configured */
-      var eidas = data && data.digital_id && data.digital_id.eidas;
-      if (!LEGAL_ENTITY && eidas && eidas.login_url && eidas.login_url !== '') {
-        ssoEnable('eidas', eidas.login_url);
-      }
-
-      /* IT-Wallet tab — login_url configurato; in modalita test solo da /verifica o client con IdP di test */
-      var itw = data && data.digital_id && data.digital_id.itwallet;
-      if (itw && itw.login_url && !LEGAL_ENTITY && (!itw.test_only || VERIFICA)) {
-        ssoEnable('itwallet', itw.login_url);
-      }
-
-      ssoSyncTabs();
+      ssoComposeMethods(data);
 
       /* Footer links */
       var f = data && data.footer;
@@ -320,7 +271,7 @@ function ssoMakeDot() {
         _foot('foot-support', f.support_url);
       }
     })
-    .catch(function() {});
+    .catch(function() { ssoComposeMethods(null); });
 
   function _foot(id, url) {
     if (!url) return;

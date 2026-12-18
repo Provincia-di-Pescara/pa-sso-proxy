@@ -138,10 +138,6 @@ a:hover { color: var(--fg-link-hover); }
   width: 100%; max-width: 540px;
 }
 
-.sso-kicker {
-  font-size: var(--fs-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
-  color: var(--bi-primary); margin: 0 0 var(--sp-2);
-}
 .sso-title {
   font-size: var(--fs-24); font-weight: 700; color: var(--fg-1);
   margin: 0 0 var(--sp-2); line-height: 1.3; letter-spacing: -.005em;
@@ -150,165 +146,7 @@ a:hover { color: var(--fg-link-hover); }
   font-size: 0.9375rem; color: var(--fg-2); margin: 0 0 var(--sp-5); line-height: 1.5;
 }
 
-/* ---------- APP CONTEXT CHIP ---------- */
-.sso-appctx {
-  display: flex; align-items: center; gap: var(--sp-3);
-  background: var(--bi-primary-a4);
-  border: 1px solid var(--bi-primary-a16);
-  border-radius: var(--r-sm);
-  padding: var(--sp-3) var(--sp-4);
-  margin: 0 0 var(--sp-5);
-}
-.sso-appctx .ico {
-  width: 34px; height: 34px; border-radius: var(--r-sm); flex: 0 0 auto;
-  background: var(--bi-primary-a8); color: var(--bi-primary);
-  display: flex; align-items: center; justify-content: center;
-}
-.sso-appctx .ico svg { width: 18px; height: 18px; }
-.sso-appctx .lbl { font-size: var(--fs-12); color: var(--fg-3); line-height: 1.3; }
-.sso-appctx .val { font-size: 0.9375rem; font-weight: 600; color: var(--fg-1); line-height: 1.3; }
-
-/* ---------- METODI (pulsanti alla pari) ---------- */
-.mth-list { display: flex; flex-direction: column; gap: var(--sp-4); }
-.mth { display: flex; flex-direction: column; }
-.mth[hidden] { display: none; }
-
-.mth-btn {
-  display: flex; align-items: stretch; width: 100%; min-height: 52px; padding: 0;
-  background: #06c; color: #fff; border: 0; border-radius: var(--r-sm); overflow: hidden;
-  font-family: var(--font-sans); font-weight: 700; font-size: var(--fs-16); line-height: 1.2; letter-spacing: .01em;
-  text-decoration: none; cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out);
-}
-.mth-btn:hover { background: #004d99; color: #fff; }
-.mth-btn:focus-visible { outline: 3px solid #ffb400; outline-offset: 2px; }
-.mth-ico {
-  flex: 0 0 52px; display: flex; align-items: center; justify-content: center;
-  border-right: 1px solid rgba(255,255,255,.18);
-}
-.mth-ico img { width: 28px; height: 28px; object-fit: contain; }
-/* padding destro = larghezza del logo: testo centrato sul pulsante */
-.mth-txt { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 52px 8px 12px; text-align: center; }
-.mth-btn:has(.mth-chev) .mth-txt { padding-right: 8px; }
-.mth-chev { flex: 0 0 44px; display: flex; align-items: center; justify-content: center; }
-.mth-chev svg { width: 18px; height: 18px; transition: transform var(--dur-base) var(--ease-out); }
-.mth-btn[aria-expanded="true"] .mth-chev svg { transform: rotate(180deg); }
-
-.mth-more {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px;
-  margin-top: 6px; padding: 2px 0; background: none; border: 0; cursor: pointer;
-  font-family: var(--font-sans); font-weight: 600; font-size: var(--fs-14); color: var(--fg-link);
-}
-.mth-more:hover { color: var(--fg-link-hover); text-decoration: underline; }
-.mth-more svg { width: 14px; height: 14px; flex: 0 0 auto; transition: transform var(--dur-base); }
-.mth-more[aria-expanded="true"] svg { transform: rotate(90deg); }
-
-.mth-info {
-  margin-top: var(--sp-2); padding: var(--sp-3) var(--sp-4);
-  background: var(--bg-1); border-left: 3px solid var(--bi-primary-a16);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  font-size: var(--fs-14); line-height: 1.5; color: var(--fg-2);
-}
-.mth-info[hidden] { display: none; }
-.mth-links { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-2); }
-.mth-links a { font-weight: 600; text-decoration: none; }
-.mth-links a:hover { text-decoration: underline; }
-
-.mth .idp-panel { margin-top: var(--sp-2); }
-.idp-panel[hidden] { display: none; }
-
-/* loghi istituzionali in fondo alla scheda */
-.trust {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-4) var(--sp-5);
-  margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--border-1);
-}
-.trust [hidden] { display: none; }
-.trust img { height: 32px; width: auto; }
-.trust-eu { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--fg-3); }
-.trust-eu svg { width: 16px; height: 16px; }
-
-/* ---------- SPID IDP PANEL ---------- */
-.idp-panel {
-  border: 1px solid var(--border-1); border-radius: var(--r-md);
-  background: var(--bg-0); box-shadow: var(--shadow-1); overflow: hidden;
-}
-.idp-panel-head { padding: var(--sp-4) var(--sp-4) var(--sp-2); }
-.idp-panel-head .t { font-size: var(--fs-14); font-weight: 700; color: var(--fg-1); }
-.idp-panel-head .s { font-size: var(--fs-12); color: var(--fg-3); margin-top: 3px; }
-.idp-grid {
-  display: grid; grid-template-columns: 1fr; gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4) var(--sp-4);
-}
-.idp-grid:has(.idp-tile--logo-only) {
-  grid-template-columns: repeat(3, 1fr);
-}
-.idp-tile {
-  display: flex; align-items: center; gap: var(--sp-3);
-  height: 44px; padding: 0 var(--sp-4);
-  border: 1px solid var(--border-1); border-radius: var(--r-sm);
-  background: #fff; cursor: pointer; text-decoration: none; color: var(--fg-1);
-  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
-}
-.idp-tile:hover { border-color: var(--bi-primary); box-shadow: var(--shadow-1); color: var(--fg-1); }
-.idp-tile--logo-only {
-  flex-direction: column; justify-content: center; align-items: center;
-  height: 64px; padding: var(--sp-2) var(--sp-3); gap: 0;
-}
-.idp-logo { width: 80px; height: 28px; object-fit: contain; flex: 0 0 auto; }
-.idp-tile--logo-only .idp-logo { width: 100%; height: 40px; max-width: 110px; }
-.idp-name { font-size: var(--fs-14); font-weight: 600; color: var(--fg-1); white-space: nowrap; }
-.idp-foot {
-  border-top: 1px solid var(--border-1); padding: var(--sp-3) var(--sp-4);
-  display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center;
-  background: var(--bg-1);
-}
-.idp-foot a { font-size: var(--fs-13); font-weight: 600; color: var(--fg-link); text-decoration: none; }
-.idp-foot a:hover { text-decoration: underline; }
-.idp-foot .sep { color: var(--border-2); }
-
-/* ---------- SELETTORE A SEGMENTI (solo desktop) ---------- */
-.sso-tabs { display: none; }
 .gov-short { display: none; }
-
-@media (min-width: 768px) {
-  .sso-card { max-width: 580px; }
-  .sso-tabs:not([hidden]) {
-    display: flex; gap: 4px; padding: 4px; margin: 0 0 var(--sp-5);
-    background: var(--bg-2); border-radius: 10px;
-  }
-  .sso-tab {
-    flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 48px; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent;
-    font-family: var(--font-sans); font-weight: 700; font-size: 0.9375rem; color: var(--fg-2);
-    cursor: pointer; white-space: nowrap;
-    transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
-  }
-  .sso-tab > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-  .sso-tab:hover { background: rgba(255,255,255,.6); color: var(--fg-1); }
-  .sso-tab:focus-visible { outline: 2px solid var(--bi-primary); outline-offset: 1px; }
-  .sso-tab--active, .sso-tab--active:hover { background: #fff; color: var(--fg-1); box-shadow: 0 1px 3px rgba(23,50,77,.15); }
-  .sso-tab-ico {
-    flex: 0 0 28px; width: 28px; height: 28px; border-radius: var(--r-sm);
-    display: flex; align-items: center; justify-content: center;
-    background: var(--fg-3); transition: background var(--dur-fast);
-  }
-  .sso-tab-ico img { width: 18px; height: 18px; object-fit: contain; }
-  .sso-tab:hover .sso-tab-ico { background: var(--fg-1); }
-  .sso-tab--active .sso-tab-ico { background: #06c; }
-
-  /* solo il pannello scelto; descrizione sempre visibile, sopra il pulsante */
-  .mth-list { display: block; }
-  .mth.is-unselected { display: none; }
-  .mth-info, .mth-info[hidden] {
-    display: block; order: 1; margin: 0 0 var(--sp-5); padding: 0;
-    background: none; border: 0; font-size: 0.9375rem;
-  }
-  .mth-btn { order: 2; }
-  .mth .idp-panel { order: 3; }
-  .mth-more { display: none; }
-  .trust [data-for]:not(.is-sel) { display: none; }
-  .trust:not(:has([data-for].is-sel:not([hidden]))) { display: none; }
-}
 
 /* ---------- TAB PANELS ---------- */
 .sso-desc {
@@ -318,17 +156,6 @@ a:hover { color: var(--fg-link-hover); }
   margin-bottom: var(--sp-3);
 }
 
-.sso-legal-entity-note {
-  font-size: var(--fs-14);
-  line-height: 1.5;
-  background: #FFF4D9;
-  color: #6B4000;
-  border: 1px solid #F2D48A;
-  border-radius: var(--r-md);
-  padding: var(--sp-3) var(--sp-4);
-  margin-bottom: var(--sp-3);
-}
-.sso-legal-entity-note[hidden] { display: none; }
 
 /* ---------- FOOTER ---------- */
 .sso-foot {
@@ -449,7 +276,7 @@ a:hover { color: var(--fg-link-hover); }
   .sso-main { padding: 0 0 var(--sp-6); }
 }
 
-/* Mobile: intestazione ente in riga, barra PA corta, griglia gestori a 2 colonne */
+/* Mobile: intestazione ente in riga, barra PA corta */
 @media (max-width: 767px) {
   .sso-brand { flex-direction: row; justify-content: center; padding: var(--sp-4); }
   .sso-crest, .sso-crest-svg { width: 40px; height: 40px; }
@@ -461,5 +288,4 @@ a:hover { color: var(--fg-link-hover); }
   .sso-slim-in { padding: 0 var(--sp-4); }
   .gov-long { display: none; }
   .gov-short { display: inline; }
-  .idp-grid:has(.idp-tile--logo-only) { grid-template-columns: repeat(2, 1fr); }
 }
