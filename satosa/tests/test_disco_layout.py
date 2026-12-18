@@ -131,3 +131,10 @@ def test_scrim_ignores_double_click(js):
     # doppio click sulla tessera: il secondo click cade sulla scrim e non deve chiudere
     m = re.search(r"getElementById\('sso-scrim'\)\.addEventListener\('click', function\(\) \{(.*?)\}\);", js, re.S)
     assert m and "SSO_TAP_GUARD" in m.group(1)
+
+
+def test_direct_methods_go_panel(js):
+    assert "ssoPanelOpen('go'" in js
+    assert "disco.go.loading" in js and "disco.go.redirect" in js
+    body = _fn(js, "ssoOpenGo")
+    assert "ssoGo(" in body  # si parte nello stesso click, senza aspettare l'animazione

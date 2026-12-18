@@ -641,3 +641,54 @@ document.addEventListener('DOMContentLoaded', function() {
   var spid = document.getElementById('tile-spid');
   if (spid) spid.addEventListener('click', function() { ssoOpenSpid(spid); });
 });
+
+/* ============================================================
+   CIE / IT-Wallet / eIDAS: la tessera si allarga nel pannello
+   "Apertura in corso…" e la navigazione parte nello stesso click.
+   ============================================================ */
+var SSO_ICONS = {
+  cie: '/static/cie/cie_white.svg',
+  itwallet: '/static/itwallet/it-wallet-mark-white.svg',
+  eidas: '/static/eidas/ficep-it-eidas-ybw.svg'
+};
+
+function ssoOpenGo(tile) {
+  var m = tile.getAttribute('data-method');
+  var href = tile.getAttribute('href');
+  if (SSO_GOING || !href || href === '#') return;
+  var name = (tile.querySelector('.mtile-name') || tile).textContent.trim();
+  var title = tile.getAttribute('aria-label') || name;
+  ssoPanelHead(title, '');
+  ssoPanelOpen('go', tile, function(body) {
+    var box = document.createElement('div');
+    box.className = 'go-box';
+    var ico = document.createElement('span');
+    ico.className = 'mtile-ico mtile-ico--' + m + ' go-ico';
+    var img = document.createElement('img');
+    img.src = SSO_ICONS[m] || ''; img.alt = '';
+    ico.appendChild(img);
+    ssoFeedbackBits(ico);
+    var b = document.createElement('p');
+    b.className = 'go-title'; b.textContent = title;
+    var s2 = document.createElement('p');
+    s2.className = 'go-loading'; s2.textContent = t('disco.go.loading', 'Apertura in corso…');
+    var s3 = document.createElement('p');
+    s3.className = 'go-redirect';
+    s3.textContent = t('disco.go.redirect', 'Ti stiamo portando al sito di {name}').replace('{name}', name);
+    var bar = document.createElement('div');
+    bar.className = 'go-bar';
+    box.append(ico, b, s2, s3, bar);
+    body.appendChild(box);
+  });
+  ssoGo(tile, href, name);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('a.mtile[data-method]').forEach(function(tile) {
+    tile.addEventListener('click', function(e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;  /* nuova scheda: libera */
+      e.preventDefault();
+      ssoOpenGo(tile);
+    });
+  });
+});
