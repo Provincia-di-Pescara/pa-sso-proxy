@@ -106,3 +106,28 @@ def test_panel_dialog(html, js, css):
         assert fn in js, fn
     assert "translate" in js  # l'elastico usa la proprietà translate, non transform
     assert "clip-path" in _rule(css, ".sso-panel")
+
+
+def _fn(js, name):
+    m = re.search(rf"function {name}\(.*?\n\}}\n", js, re.S)
+    assert m, f"{name} assente"
+    return m.group(0)
+
+
+def test_spid_panel_rules(js):
+    assert "function ssoGo(" in js and "pageshow" in js
+    assert "SSO_GOING" in js
+    # ordine casuale a ogni apertura (regola AgID), lista scaricata una volta sola
+    assert "ssoShuffle(" in _fn(js, "ssoFillIdps")
+    assert js.count("fetch('/static/js/spid-idps-default.json'") == 1
+    # niente click sbagliati appena aperto il pannello
+    assert re.search(r"SSO_TAP_GUARD\s*=\s*400", js)
+    # logo sempre dal risolutore locale
+    assert "ssoIdpLogo(" in js
+    assert not re.search(r"\.src\s*=\s*idp\.logo_uri", js)
+
+
+def test_scrim_ignores_double_click(js):
+    # doppio click sulla tessera: il secondo click cade sulla scrim e non deve chiudere
+    m = re.search(r"getElementById\('sso-scrim'\)\.addEventListener\('click', function\(\) \{(.*?)\}\);", js, re.S)
+    assert m and "SSO_TAP_GUARD" in m.group(1)

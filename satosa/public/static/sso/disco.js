@@ -168,58 +168,181 @@ function ssoShuffle(arr) {
   return arr;
 }
 
-/* Load SPID IdPs */
-var _idpsLoaded = false;
-function ssoLoadIdps() {
-  if (_idpsLoaded) return;
-  _idpsLoaded = true;
-  var container = document.getElementById('spid-idp-list');
+/* ============================================================
+   Pannello SPID: gestori in ordine casuale a ogni apertura (regola AgID),
+   lista scaricata una volta sola, loghi serviti dal proxy (ssoIdpLogo).
+   ============================================================ */
+var SSO_TAP_GUARD = 400;        /* ms senza click sulla griglia appena aperta */
+var SSO_SEARCH_MIN = 8;         /* ricerca solo oltre questo numero di gestori */
+var SSO_GOING = false;          /* una sola navigazione per pagina */
+var _ssoIdps = null;
 
-  fetch('/static/js/spid-idps-default.json')
-    .then(function(r) { return r.json(); })
-    .then(function(idps) {
-      if (!container || !Array.isArray(idps)) return;
-      idps = idps.filter(function(idp) { return VERIFICA || !idp.test; });
-      ssoShuffle(idps);
-      idps.forEach(function(idp) {
-        var href = DISCO_EP
-          + '?entityID=' + encodeURIComponent(idp.entity_id)
-          + '&return=' + encodeURIComponent(DISCO_EP);
-
-        var a = document.createElement('a');
-        a.className = 'idp-tile idp-tile--logo-only';
-        a.href = href;
-        a.title = idp.organization_name;
-
-        if (idp.logo_uri) {
-          var img = document.createElement('img');
-          img.className = 'idp-logo';
-          img.src = idp.logo_uri;
-          img.alt = idp.organization_name;
-          img.onerror = function() { this.replaceWith(ssoMakeDot()); };
-          a.appendChild(img);
-        } else {
-          a.appendChild(ssoMakeDot());
-        }
-
-        container.appendChild(a);
+function ssoGetIdps() {
+  if (!_ssoIdps) {
+    _ssoIdps = fetch('/static/js/spid-idps-default.json')
+      .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(list) {
+        if (!Array.isArray(list)) throw new Error('lista');
+        return list.filter(function(idp) { return VERIFICA || !idp.test; });
       });
-    })
-    .catch(function() {
-      if (container) {
-        var p = document.createElement('p');
-        p.style.cssText = 'padding:12px;font-size:.875rem;color:var(--fg-3)';
-        p.textContent = t('disco.spid.no_providers', 'Nessun provider disponibile al momento.');
-        container.replaceChildren(p);
-      }
-    });
+    _ssoIdps.catch(function() { _ssoIdps = null; });  /* riprova alla prossima apertura */
+  }
+  return _ssoIdps;
 }
 
-function ssoMakeDot() {
-  var span = document.createElement('span');
-  span.style.cssText = 'width:9px;height:9px;border-radius:50%;'
-    + 'background:var(--bi-primary);flex:0 0 auto;display:inline-block';
-  return span;
+var SSO_CHECK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="3.5"'
+  + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+
+function ssoFeedbackBits(el) {
+  var ck = document.createElement('span');
+  ck.className = 'sso-ck';
+  ck.innerHTML = SSO_CHECK_SVG;
+  var bar = document.createElement('span');
+  bar.className = 'sso-bar';
+  el.appendChild(ck);
+  el.appendChild(bar);
+}
+
+/* Riempie la griglia: rimescola, logo locale o nome, ingresso in dissolvenza */
+function ssoFillIdps(body, list) {
+  var grid = body.querySelector('.idps');
+  var items = ssoShuffle(list.slice());
+  grid.replaceChildren();
+  items.forEach(function(idp, k) {
+    var name = idp.organization_name || idp.entity_id;
+    var a = document.createElement('a');
+    a.className = 'idp';
+    a.href = DISCO_EP + '?entityID=' + encodeURIComponent(idp.entity_id)
+      + '&return=' + encodeURIComponent(DISCO_EP);
+    a.setAttribute('aria-label', name);
+    a.setAttribute('data-name', name.toLowerCase());
+    a.style.setProperty('--k', k);
+    var logo = ssoIdpLogo(idp);
+    if (logo) {
+      var img = document.createElement('img');
+      img.src = logo; img.alt = '';
+      img.onerror = function() {
+        var s = document.createElement('span');
+        s.className = 'idp-name'; s.textContent = name;
+        this.replaceWith(s);
+      };
+      a.appendChild(img);
+    } else {
+      var s = document.createElement('span');
+      s.className = 'idp-name'; s.textContent = name;
+      a.appendChild(s);
+    }
+    ssoFeedbackBits(a);
+    grid.appendChild(a);
+  });
+  grid.classList.remove('is-in', 'is-busy');
+  void grid.offsetWidth;
+  grid.classList.add('is-in', 'is-lock');
+  setTimeout(function() { grid.classList.remove('is-lock'); }, SSO_TAP_GUARD);
+
+  var search = body.querySelector('.idp-search');
+  var input = search.querySelector('input');
+  var empty = body.querySelector('.idp-empty');
+  search.hidden = items.length <= SSO_SEARCH_MIN;
+  input.value = '';
+  empty.hidden = true;
+  input.oninput = function() {
+    var q = input.value.trim().toLowerCase(), n = 0;
+    grid.querySelectorAll('.idp').forEach(function(x) {
+      var ok = x.getAttribute('data-name').indexOf(q) >= 0;
+      x.hidden = !ok; if (ok) n++;
+    });
+    empty.hidden = n > 0;
+  };
+  if (!search.hidden && SSO_DESKTOP.matches && SSO_PANEL.open
+      && document.activeElement === ssoPanelEl().querySelector('.sso-panel-x')) {
+    input.focus({ preventScroll: true });
+  }
+}
+
+function ssoOpenSpid(tile) {
+  ssoPanelHead(t('disco.spid.idp_title', 'Scegli il tuo gestore di identità'),
+               t('disco.spid.idp_subtitle', 'Accedi con le credenziali SPID che già possiedi.'),
+               '/static/spid/spid-ico-circle-bb.svg', 'spid');
+  ssoPanelOpen('spid', tile, function(body) {
+    var search = document.createElement('label');
+    search.className = 'idp-search'; search.hidden = true;
+    search.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor"'
+      + ' stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    var input = document.createElement('input');
+    input.type = 'search'; input.autocomplete = 'off'; input.setAttribute('data-autofocus', '');
+    input.placeholder = t('disco.spid.search', 'Cerca il gestore');
+    input.setAttribute('aria-label', input.placeholder);
+    search.appendChild(input);
+    var grid = document.createElement('div');
+    grid.className = 'idps';
+    grid.setAttribute('aria-label', t('disco.spid.idp_title', 'Scegli il tuo gestore di identità'));
+    grid.setAttribute('role', 'group');
+    var empty = document.createElement('p');
+    empty.className = 'idp-empty'; empty.hidden = true; empty.setAttribute('role', 'status');
+    empty.textContent = t('disco.spid.no_match', 'Nessun gestore con questo nome');
+    var links = document.createElement('p');
+    links.className = 'mdesc-links idp-links';
+    [['https://www.spid.gov.it/richiedi-spid', 'disco.spid.get', 'Non hai SPID?'],
+     ['https://www.spid.gov.it/serve-aiuto', 'disco.spid.help', 'Serve aiuto?']].forEach(function(l) {
+      var a = document.createElement('a');
+      a.href = l[0]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t(l[1], l[2]);
+      links.appendChild(a);
+    });
+    body.append(search, grid, empty, links);
+    grid.addEventListener('click', function(e) {
+      var a = e.target.closest('a.idp');
+      if (!a) return;
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;  /* nuova scheda: libera */
+      e.preventDefault();
+      if (grid.classList.contains('is-lock')) return;
+      ssoGo(a, a.href, a.getAttribute('aria-label'));
+    });
+    ssoGetIdps().then(function(list) {
+      if (SSO_PANEL.kind === 'spid' && body.contains(grid)) ssoFillIdps(body, list);
+    }).catch(function() {
+      var p = document.createElement('p');
+      p.className = 'idp-empty';
+      p.textContent = t('disco.spid.no_providers', 'Nessun provider disponibile al momento.');
+      grid.replaceWith(p);
+    });
+  });
+}
+
+/* Scelta fatta: il tasto toccato conferma (pulsa, ✓, barra), gli altri si spengono,
+   annuncio per i lettori di schermo, poi si parte. Una sola volta per pagina. */
+function ssoGo(el, href, name) {
+  if (SSO_GOING || !href || href === '#') return;
+  SSO_GOING = true;
+  el.classList.add('is-chosen');
+  var box = el.closest('.idps, .mtiles');
+  if (box) box.classList.add('is-busy');
+  var live = document.getElementById('sso-live');
+  if (live) live.textContent = t('disco.go.redirect', 'Ti stiamo portando al sito di {name}').replace('{name}', name);
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() { location.assign(href); });
+  });
+}
+
+/* Ritorno dall'IdP con il tasto indietro (bfcache): pagina di nuovo utilizzabile */
+window.addEventListener('pageshow', function(e) {
+  if (!e.persisted) return;
+  SSO_GOING = false;
+  document.querySelectorAll('.is-chosen, .is-busy, .is-ghost').forEach(function(el) {
+    el.classList.remove('is-chosen', 'is-busy', 'is-ghost');
+  });
+  var live = document.getElementById('sso-live');
+  if (live) live.textContent = '';
+  ssoPanelClose({ instant: true, fromHistory: true });
+  ssoDropPanelEntry();
+});
+
+/* La voce di cronologia del pannello è rimasta (ricarica, ritorno dall'IdP) ma il
+   pannello è chiuso: si torna a quella precedente, che è la stessa pagina. */
+function ssoDropPanelEntry() {
+  if (history.state && history.state.ssoPanel) {
+    try { history.back(); } catch (e) { /* sandbox */ }
+  }
 }
 
 /* eid-<lang>.json: logo, nome ente, metodi abilitati, link del footer */
@@ -286,7 +409,7 @@ function ssoMakeDot() {
    Pannello unico: cresce dalla tessera toccata (morph con clip-path),
    pannello dal basso su mobile, finestra centrata su desktop.
    ============================================================ */
-var SSO_PANEL = { open: false, kind: null, from: null, seq: 0 };
+var SSO_PANEL = { open: false, kind: null, from: null, seq: 0, at: 0 };
 var SSO_DESKTOP = window.matchMedia('(min-width: 768px)');
 
 function ssoPanelEl() { return document.getElementById('sso-panel'); }
@@ -327,6 +450,7 @@ function ssoPanelOpen(kind, fromEl, fill) {
   if (SSO_PANEL.open) ssoPanelClose({ instant: true, fromHistory: true });
   SSO_PANEL.seq++;
   SSO_PANEL.open = true; SSO_PANEL.kind = kind; SSO_PANEL.from = fromEl;
+  SSO_PANEL.at = Date.now();
   panel.setAttribute('data-kind', kind);
   body.replaceChildren();
   body.scrollTop = 0;
@@ -501,15 +625,19 @@ document.addEventListener('keydown', function(e) {
 });
 
 document.addEventListener('DOMContentLoaded', function() {
-  /* ricarica con la voce del pannello ancora in cronologia: il pannello è chiuso */
-  if (history.state && history.state.ssoPanel) {
-    try { history.replaceState(null, ''); } catch (e) { /* sandbox */ }
-  }
+  ssoDropPanelEntry();  /* ricarica con la voce del pannello ancora in cronologia */
   var panel = ssoPanelEl();
   if (!panel) return;
   panel.querySelector('.sso-panel-x').addEventListener('click', function() { ssoPanelClose(); });
-  document.getElementById('sso-scrim').addEventListener('click', function() { ssoPanelClose(); });
+  /* il secondo click di un doppio click cade sulla scrim (il pannello sta ancora
+     crescendo dalla tessera): nei primi SSO_TAP_GUARD ms non chiude */
+  document.getElementById('sso-scrim').addEventListener('click', function() {
+    if (Date.now() - SSO_PANEL.at < SSO_TAP_GUARD) return;
+    ssoPanelClose();
+  });
   ssoPanelDrag(panel);
   var help = document.getElementById('help-open');
   if (help) help.addEventListener('click', function() { ssoOpenHelp(help); });
+  var spid = document.getElementById('tile-spid');
+  if (spid) spid.addEventListener('click', function() { ssoOpenSpid(spid); });
 });
