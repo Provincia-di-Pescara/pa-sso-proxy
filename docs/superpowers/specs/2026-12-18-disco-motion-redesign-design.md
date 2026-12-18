@@ -81,7 +81,7 @@ Desktop (mock `b-refined.html`):
 
 Loghi (decisione mia, da confermare in revisione):
 
-- **Inclusi nell'immagine satosa (scelta).** I file SVG ufficiali `spid-idp-*.svg` di `italia/spid-sp-access-button` (licenza BSD-3) stanno nell'immagine a versione fissa, in `satosa/public/static/spid/idp/`. La disco ricava il nome del file dal `logo_uri` del registro e usa la copia locale; nome sconosciuto → tessera con il nome testuale.
+- **Inclusi nell'immagine satosa (scelta).** I file SVG ufficiali `spid-idp-*.svg` di `italia/spid-sp-access-button` (codice EUPL 1.2; i loghi sono marchi registrati dei gestori) stanno nell'immagine a versione fissa, in `satosa/public/static/spid/idp/`. La disco ricava il nome del file dal `logo_uri` del registro e usa la copia locale; nome sconosciuto → tessera con il nome testuale.
 - Scaricati a runtime da config-api: scartata. Si servirebbe dalla nostra origine un SVG non fidato (rischio XSS se aperto direttamente) e un download in più da validare.
 - Lasciati su jsDelivr: scartata per il GDPR.
 
@@ -186,7 +186,7 @@ Le chiavi non più usate dai "Cos'è …?" (`what_is`) si tolgono se nessun altr
 
 ### Loghi locali
 
-- File in `satosa/public/static/spid/idp/`, da `italia/spid-sp-access-button` `src/production/img/` al commit `66b165b8b8390209cef767f9475391d3e5f3b15e` (2025-11-05), con licenza BSD-3 accanto. **Usati così come sono**: niente ricolorazioni, solo CSS per le dimensioni. I 12 elencati dal registro AgID il 2026-12-18:
+- File in `satosa/public/static/spid/idp/`, da `italia/spid-sp-access-button` `src/production/img/` al commit `66b165b8b8390209cef767f9475391d3e5f3b15e` (2025-11-05), con il `LICENSE.md` upstream accanto (codice EUPL 1.2, loghi marchi registrati dei gestori). **Usati così come sono**: niente ricolorazioni, solo CSS per le dimensioni. I 12 elencati dal registro AgID il 2026-12-18:
 
   | File | entity_id |
   |---|---|

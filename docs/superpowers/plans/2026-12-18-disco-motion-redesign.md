@@ -43,7 +43,7 @@
 ### Task 1: Loghi IdP locali e risolutore
 
 **Files:**
-- Create: `satosa/public/static/spid/idp/` con i 12 file della tabella dello spec e `LICENSE-spid-sp-access-button.txt`
+- Create: `satosa/public/static/spid/idp/` con i 12 file della tabella dello spec e `LICENSE-spid-sp-access-button.md`
 - Create: `satosa/public/static/sso/idp-logos.js`
 - Create: `satosa/tests/test_disco_logos.py`
 - Delete: `.claude/design/assets/idp/` (SVG senza stili, non usati)
@@ -64,7 +64,7 @@
   - `test_logo_files_exist`: per ogni nome in `SSO_IDP_LOGO_FILES` (letto con la regex `SSO_IDP_LOGO_FILES\s*=\s*\[(.*?)\]` da `sso/idp-logos.js`), `spid/idp/<nome>` esiste ed è > 0 byte; i nomi sono esattamente 12.
   - `test_entity_map_points_to_known_files`: ogni valore di `SSO_IDP_LOGO_BY_ENTITY` è in `SSO_IDP_LOGO_FILES`. La mappa contiene `https://posteid.poste.it` → `spid-idp-posteid.svg` e `https://identity.sieltecloud.it` → `spid-idp-sielteid.svg`.
   - `test_logos_have_no_script`: nessun file `spid/idp/*.svg` contiene `<script`, `javascript:` o attributi `on\w+=` (regex con `re.IGNORECASE`, per CodeQL `py/bad-tag-filter`).
-  - `test_license_present`: `spid/idp/LICENSE-spid-sp-access-button.txt` contiene `BSD`.
+  - `test_license_present`: `spid/idp/LICENSE-spid-sp-access-button.md` contiene `EUPL` e `marchi registrati`.
 - [ ] **Step 2: Run** `cd satosa && python -m pytest tests/test_disco_logos.py -v`. Expected: FAIL (file assenti).
 - [ ] **Step 3: Download the logos** from `https://raw.githubusercontent.com/italia/spid-sp-access-button/66b165b8b8390209cef767f9475391d3e5f3b15e/src/production/img/<file>` and the repository's `LICENSE` from the same commit. Open each file before committing (`<script`, external `href`: none expected). Write `idp-logos.js` (header comment: source and commit, "used as they are").
 - [ ] **Step 4: Run** the same test. Expected: PASS.
