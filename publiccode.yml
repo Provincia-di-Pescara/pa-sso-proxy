@@ -29,9 +29,8 @@ description:
       - "Rinnovo automatico certificato SPID"
       - "Aggiornamento automatico metadata IdP"
     screenshots:
-      - docs/screenshots/dashboard.png
-      - docs/screenshots/login.png
-      - docs/screenshots/login-mobile.png
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
   en:
     shortDescription: "SPID/CIE/eIDAS SSO proxy for Italian Public Administration."
     longDescription: |
@@ -47,9 +46,8 @@ description:
       - "Automatic SPID certificate renewal"
       - "Automatic IdP metadata updates"
     screenshots:
-      - docs/screenshots/dashboard.png
-      - docs/screenshots/login.png
-      - docs/screenshots/login-mobile.png
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
 legal:
   license: "EUPL-1.2"
   mainCopyrightOwner: "Provincia di Pescara"
