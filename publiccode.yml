@@ -31,6 +31,7 @@ description:
     screenshots:
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login-mobile.png"
   en:
     shortDescription: "SPID/CIE/eIDAS SSO proxy for Italian Public Administration."
     longDescription: |
@@ -48,6 +49,7 @@ description:
     screenshots:
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login-mobile.png"
 legal:
   license: "EUPL-1.2"
   mainCopyrightOwner: "Provincia di Pescara"
