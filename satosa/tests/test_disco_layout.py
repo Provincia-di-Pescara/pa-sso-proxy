@@ -58,7 +58,8 @@ def test_no_old_tab_only_markup(html):
     assert 'class="cie-panel"' not in html
 
 
-def test_sync_tabs_hides_bar_with_single_method(html):
+def test_sync_tabs_hides_bar_with_single_method():
+    html = (_DIR / "sso" / "disco.js").read_text(encoding="utf-8")
     m = re.search(r"function ssoSyncTabs\(\)\s*\{(.*?)\n\}", html, re.S)
     assert m, "ssoSyncTabs assente"
     assert "< 2" in m.group(1)
@@ -68,3 +69,11 @@ def test_css_breakpoint():
     css = (_DIR / "sso" / "sso.css").read_text(encoding="utf-8")
     assert "@media (min-width: 768px)" in css
     assert ".mth-btn" in css
+
+
+def test_logic_in_external_js(html):
+    # logica fuori dall'HTML: niente <script> inline con codice
+    assert '<script src="/static/sso/idp-logos.js"></script>' in html
+    assert '<script src="/static/sso/disco.js"></script>' in html
+    assert not re.search(r"<script>\s*\S", html, re.IGNORECASE)
+    assert (_DIR / "sso" / "disco.js").is_file()

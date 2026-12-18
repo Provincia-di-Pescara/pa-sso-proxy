@@ -18,7 +18,12 @@ pytestmark = pytest.mark.skipif(_DISCO is None, reason="disco.html non disponibi
 
 @pytest.fixture(scope="module")
 def html():
-    return _DISCO.read_text(encoding="utf-8")
+    # disco.html + sso/disco.js (la logica della pagina sta nel file JS)
+    src = _DISCO.read_text(encoding="utf-8")
+    js = _DISCO.parent / "sso" / "disco.js"
+    if js.is_file():
+        src += js.read_text(encoding="utf-8")
+    return src
 
 
 def test_itwallet_tab_present_hidden_by_default(html):
