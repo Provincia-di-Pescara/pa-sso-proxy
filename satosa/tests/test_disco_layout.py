@@ -94,3 +94,15 @@ def test_shared_css_keeps_other_pages_classes():
         assert gone not in shared, gone
     for kept in (".sso-card", ".btn-primary", ".sso-lang", ".sso-err-icon", ".sr-only"):
         assert kept in shared, kept
+
+
+def test_panel_dialog(html, js, css):
+    panel = re.search(r'<div[^>]*id="sso-panel"[^>]*>', html)
+    assert panel, "sso-panel assente"
+    assert 'role="dialog"' in panel.group(0) and 'aria-modal="true"' in panel.group(0)
+    assert 'id="sso-scrim"' in html and 'id="sso-live"' in html
+    for fn in ("function ssoPanelOpen(", "function ssoPanelClose(", "history.pushState",
+               "popstate", "function ssoElastic("):
+        assert fn in js, fn
+    assert "translate" in js  # l'elastico usa la proprietà translate, non transform
+    assert "clip-path" in _rule(css, ".sso-panel")

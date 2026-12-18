@@ -217,6 +217,24 @@
 
 </div><!-- /sso -->
 
+<!-- PANNELLO UNICO: cresce dalla tessera toccata (morph), dal basso su mobile, al centro su desktop -->
+<div class="sso-scrim" id="sso-scrim" hidden></div>
+<div class="sso-panel" id="sso-panel" role="dialog" aria-modal="true" aria-labelledby="sso-panel-title" hidden>
+  <div class="sso-panel-grab" aria-hidden="true"><i></i></div>
+  <div class="sso-panel-head">
+    <span class="sso-panel-ico" id="sso-panel-ico"></span>
+    <span class="sso-panel-tt">
+      <span class="sso-panel-title" id="sso-panel-title"></span>
+      <span class="sso-panel-sub" id="sso-panel-sub"></span>
+    </span>
+    <button type="button" class="sso-panel-x" aria-label="Chiudi" data-i18n-attr="aria-label:common.close">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="sso-panel-body" id="sso-panel-body"></div>
+</div>
+<div class="sr-only" id="sso-live" aria-live="polite"></div>
+
 <script src="/static/sso/idp-logos.js"></script>
 <script src="/static/sso/disco.js"></script>
 </body>

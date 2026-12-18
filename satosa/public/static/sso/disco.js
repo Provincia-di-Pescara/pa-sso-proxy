@@ -281,3 +281,235 @@ function ssoMakeDot() {
     el.style.display = '';
   }
 })();
+
+/* ============================================================
+   Pannello unico: cresce dalla tessera toccata (morph con clip-path),
+   pannello dal basso su mobile, finestra centrata su desktop.
+   ============================================================ */
+var SSO_PANEL = { open: false, kind: null, from: null, seq: 0 };
+var SSO_DESKTOP = window.matchMedia('(min-width: 768px)');
+
+function ssoPanelEl() { return document.getElementById('sso-panel'); }
+
+/* clip-path dal rettangolo della tessera; se la tessera sta fuori dal pannello
+   in verticale, --sy sposta il pannello su di lei. cur = --sy attuale. */
+function ssoPanelPrep(panel, tile, cur) {
+  var p = panel.getBoundingClientRect(), r = tile.getBoundingClientRect();
+  var top = p.top - (cur || 0), bot = p.bottom - (cur || 0);
+  var sh = r.top < top ? r.top - top : (r.bottom > bot ? r.bottom - bot : 0);
+  var v = [r.top - (top + sh), p.right - r.right, (bot + sh) - r.bottom, r.left - p.left];
+  ['--ct', '--cr', '--cb', '--cl'].forEach(function(k, i) {
+    panel.style.setProperty(k, Math.max(0, v[i]) + 'px');
+  });
+  panel.style.setProperty('--sy', sh + 'px');
+}
+
+/* Intestazione: titolo, sottotitolo, icona (classe .mtile-ico--<metodo>) */
+function ssoPanelHead(title, sub, icoSrc, icoMethod) {
+  document.getElementById('sso-panel-title').textContent = title || '';
+  document.getElementById('sso-panel-sub').textContent = sub || '';
+  var ico = document.getElementById('sso-panel-ico');
+  ico.replaceChildren();
+  ico.className = 'sso-panel-ico';
+  if (icoSrc) {
+    ico.className = 'sso-panel-ico mtile-ico mtile-ico--' + (icoMethod || 'spid');
+    var img = document.createElement('img');
+    img.src = icoSrc; img.alt = '';
+    ico.appendChild(img);
+  }
+}
+
+function ssoPanelOpen(kind, fromEl, fill) {
+  var panel = ssoPanelEl(), scrim = document.getElementById('sso-scrim');
+  var page = document.querySelector('.sso'), body = document.getElementById('sso-panel-body');
+  if (!panel || !fromEl) return;
+  /* cambio di pannello: la voce di cronologia resta quella già aggiunta */
+  if (SSO_PANEL.open) ssoPanelClose({ instant: true, fromHistory: true });
+  SSO_PANEL.seq++;
+  SSO_PANEL.open = true; SSO_PANEL.kind = kind; SSO_PANEL.from = fromEl;
+  panel.setAttribute('data-kind', kind);
+  body.replaceChildren();
+  body.scrollTop = 0;
+  if (fill) fill(body);
+  panel.hidden = false; scrim.hidden = false;
+
+  /* la pagina arretra verso l'alto della parte visibile */
+  document.documentElement.style.setProperty('--stage-oy', (window.scrollY || 0) + 'px');
+  panel.style.transition = 'none';
+  panel.classList.remove('is-open');
+  panel.classList.add('is-morph');
+  panel.style.setProperty('--sy', '0px');
+  ssoPanelPrep(panel, fromEl, 0);
+  void panel.offsetWidth;
+  panel.style.transition = '';
+
+  fromEl.classList.add('is-ghost');
+  if (page) page.inert = true;
+  document.body.classList.add('is-staged');
+  document.documentElement.classList.add('is-locked');
+  panel.classList.add('is-open');
+  panel.style.setProperty('--sy', '0px');
+
+  if (!(history.state && history.state.ssoPanel)) {
+    try { history.pushState({ ssoPanel: 1 }, ''); } catch (e) { /* sandbox */ }
+  }
+  ssoElastic(body);
+  var seq = SSO_PANEL.seq;
+  setTimeout(function() {
+    if (seq !== SSO_PANEL.seq || !SSO_PANEL.open) return;
+    var f = (SSO_DESKTOP.matches && panel.querySelector('[data-autofocus]')) || panel.querySelector('.sso-panel-x');
+    if (f) f.focus({ preventScroll: true });
+  }, 60);
+}
+
+/* opts.instant: senza animazione; opts.fromHistory: chiamata da popstate */
+function ssoPanelClose(opts) {
+  opts = opts || {};
+  if (!SSO_PANEL.open) return;
+  var panel = ssoPanelEl(), scrim = document.getElementById('sso-scrim');
+  var page = document.querySelector('.sso'), from = SSO_PANEL.from;
+  SSO_PANEL.open = false;
+  var seq = ++SSO_PANEL.seq;
+  if (!opts.fromHistory && history.state && history.state.ssoPanel) {
+    try { history.back(); } catch (e) { /* sandbox */ }
+  }
+  function done() {
+    panel.classList.remove('is-morph', 'is-open', 'is-drag');
+    panel.hidden = true; scrim.hidden = true;
+    if (page) page.inert = false;
+    if (from) from.classList.remove('is-ghost');
+  }
+  if (opts.instant) {
+    document.body.classList.remove('is-staged');
+    document.documentElement.classList.remove('is-locked');
+    done();
+    return;
+  }
+  /* misura la tessera a pagina NON arretrata */
+  var cur = parseFloat(panel.style.getPropertyValue('--sy')) || 0;
+  if (from && page) {
+    page.style.transition = 'none';
+    document.body.classList.remove('is-staged');
+    ssoPanelPrep(panel, from, cur);
+    document.body.classList.add('is-staged');
+    void page.offsetWidth;
+    page.style.transition = '';
+  }
+  panel.classList.remove('is-open', 'is-drag');
+  document.body.classList.remove('is-staged');
+  document.documentElement.classList.remove('is-locked');
+  setTimeout(function() {
+    if (seq !== SSO_PANEL.seq) return;
+    done();
+    if (from) from.focus({ preventScroll: true });
+  }, 480);
+}
+
+/* Elastico oltre il bordo per gli scroll interni (il bounce della pagina resta nativo).
+   Usa la proprietà translate: le animazioni d'ingresso tengono transform. */
+function ssoElastic(sc) {
+  if (!sc || sc._ssoElastic) return;
+  sc._ssoElastic = true;
+  var off = 0, acc = 0, timer = null, ty = null;
+  function rub(d) { return (d < 0 ? -1 : 1) * Math.pow(Math.abs(d), 0.7) * 1.6; }
+  function apply(v, anim) {
+    Array.prototype.forEach.call(sc.children, function(k) {
+      k.style.transition = anim ? 'translate .6s cubic-bezier(.34,1.45,.64,1)' : 'none';
+      k.style.translate = v ? '0 ' + v + 'px' : '';
+    });
+  }
+  function release() { acc = 0; off = 0; apply(0, true); }
+  function atTop() { return sc.scrollTop <= 0; }
+  function atBot() { return sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1; }
+  sc.addEventListener('wheel', function(e) {
+    if ((e.deltaY < 0 && atTop()) || (e.deltaY > 0 && atBot())) {
+      e.preventDefault();
+      acc = Math.max(-220, Math.min(220, acc - e.deltaY * 0.5));
+      off = rub(acc); apply(off);
+      clearTimeout(timer); timer = setTimeout(release, 110);
+    }
+  }, { passive: false });
+  sc.addEventListener('touchstart', function(e) { ty = e.touches[0].clientY; }, { passive: true });
+  sc.addEventListener('touchmove', function(e) {
+    if (ty === null) return;
+    var d = e.touches[0].clientY - ty;
+    if ((d > 0 && atTop()) || (d < 0 && atBot())) {
+      if (e.cancelable) e.preventDefault();
+      off = rub(d); apply(off);
+    }
+  }, { passive: false });
+  sc.addEventListener('touchend', function() { ty = null; if (off) release(); });
+}
+
+/* Trascinamento della maniglia (mobile): oltre 110 px chiude, verso l'alto elastico */
+function ssoPanelDrag(panel) {
+  var grab = panel.querySelector('.sso-panel-grab');
+  if (!grab) return;
+  var y0 = null;
+  grab.addEventListener('pointerdown', function(e) {
+    if (!SSO_PANEL.open) return;
+    y0 = e.clientY; panel.classList.add('is-drag');
+    grab.setPointerCapture(e.pointerId);
+  });
+  grab.addEventListener('pointermove', function(e) {
+    if (y0 === null) return;
+    var d = e.clientY - y0;
+    if (d < 0) d = -Math.pow(-d, 0.6) * 1.4;
+    panel.style.setProperty('--sy', d + 'px');
+  });
+  function end(e) {
+    if (y0 === null) return;
+    var d = e.clientY - y0; y0 = null;
+    panel.classList.remove('is-drag');
+    if (d > 110) { ssoPanelClose(); return; }
+    panel.style.transition = 'transform .55s cubic-bezier(.34,1.4,.64,1), clip-path .5s';
+    setTimeout(function() { panel.style.transition = ''; }, 560);
+    panel.style.setProperty('--sy', '0px');
+  }
+  grab.addEventListener('pointerup', end);
+  grab.addEventListener('pointercancel', end);
+}
+
+/* Pannello di aiuto: un blocco per ogni metodo visibile */
+function ssoOpenHelp(fromEl) {
+  ssoPanelHead(t('disco.help.title', 'Quale identità digitale?'), t('disco.help.subtitle', 'Tutte valgono allo stesso modo'));
+  ssoPanelOpen('help', fromEl, function(body) {
+    ssoVisibleTiles().forEach(function(tile) {
+      var src = document.querySelector('#help-src .mdesc[data-for="' + tile.getAttribute('data-method') + '"]');
+      if (src) body.appendChild(src.cloneNode(true));
+    });
+  });
+}
+
+window.addEventListener('popstate', function() {
+  if (SSO_PANEL.open) ssoPanelClose({ fromHistory: true });
+});
+
+document.addEventListener('keydown', function(e) {
+  if (!SSO_PANEL.open) return;
+  var panel = ssoPanelEl();
+  if (e.key === 'Escape') { e.preventDefault(); ssoPanelClose(); return; }
+  if (e.key !== 'Tab') return;
+  var f = Array.prototype.filter.call(
+    panel.querySelectorAll('a[href], button:not([disabled]), input, [tabindex="0"]'),
+    function(x) { return !x.hidden && x.offsetParent !== null; });
+  if (!f.length) return;
+  var a = f[0], z = f[f.length - 1];
+  if (!panel.contains(document.activeElement)) { e.preventDefault(); a.focus(); return; }
+  if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  /* ricarica con la voce del pannello ancora in cronologia: il pannello è chiuso */
+  if (history.state && history.state.ssoPanel) {
+    try { history.replaceState(null, ''); } catch (e) { /* sandbox */ }
+  }
+  var panel = ssoPanelEl();
+  if (!panel) return;
+  panel.querySelector('.sso-panel-x').addEventListener('click', function() { ssoPanelClose(); });
+  document.getElementById('sso-scrim').addEventListener('click', function() { ssoPanelClose(); });
+  ssoPanelDrag(panel);
+  var help = document.getElementById('help-open');
+  if (help) help.addEventListener('click', function() { ssoOpenHelp(help); });
+});
