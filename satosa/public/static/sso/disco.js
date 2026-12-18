@@ -294,7 +294,7 @@ function ssoFillIdps(body, list) {
     a.setAttribute('aria-label', name);
     a.setAttribute('data-name', name.toLowerCase());
     a.style.setProperty('--k', k);
-    var logo = ssoIdpLogo(idp);
+    var logo = idp.test ? null : ssoIdpLogo(idp);  /* Demo e Validator: stesso logo AgID, si mostra il nome */
     if (logo) {
       var img = document.createElement('img');
       img.src = logo; img.alt = '';
@@ -642,6 +642,34 @@ function ssoElastic(sc) {
   sc.addEventListener('touchend', function() { ty = null; if (off) release(); });
 }
 
+/* Rimbalzo della pagina con rotella/trackpad oltre il bordo (anche se la pagina
+   non scorre). Sul tocco resta quello nativo del telefono (iOS bounce, Android stretch). */
+function ssoElasticPage() {
+  var page = document.querySelector('.sso');
+  if (!page) return;
+  var acc = 0, timer = null;
+  function rub(d) { return (d < 0 ? -1 : 1) * Math.pow(Math.abs(d), 0.7) * 1.6; }
+  function apply(v, anim) {
+    Array.prototype.forEach.call(page.children, function(k) {
+      k.style.transition = anim ? 'translate .6s cubic-bezier(.34,1.45,.64,1)' : 'none';
+      k.style.translate = v ? '0 ' + v + 'px' : '';
+    });
+  }
+  window.addEventListener('wheel', function(e) {
+    if (SSO_PANEL.open || e.ctrlKey || SSO_REDUCED.matches) return;  /* ctrl+rotella = zoom */
+    if (e.target.closest && e.target.closest('.sso-lang-menu')) return;
+    var el = document.scrollingElement || document.documentElement;
+    var atTop = el.scrollTop <= 0, atBot = el.scrollTop + window.innerHeight >= el.scrollHeight - 1;
+    if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBot)) {
+      e.preventDefault();
+      acc = Math.max(-220, Math.min(220, acc - e.deltaY * 0.5));
+      apply(rub(acc));
+      clearTimeout(timer);
+      timer = setTimeout(function() { acc = 0; apply(0, true); }, 110);
+    }
+  }, { passive: false });
+}
+
 /* Trascinamento della maniglia (mobile): oltre 110 px chiude, verso l'alto elastico */
 function ssoPanelDrag(panel) {
   var grab = panel.querySelector('.sso-panel-grab');
@@ -713,6 +741,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ssoPanelClose();
   });
   ssoPanelDrag(panel);
+  ssoElasticPage();
   var help = document.getElementById('help-open');
   if (help) help.addEventListener('click', function() { ssoOpenHelp(help); });
   var spid = document.getElementById('tile-spid');

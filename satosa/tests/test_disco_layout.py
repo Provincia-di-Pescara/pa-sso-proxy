@@ -145,3 +145,16 @@ def test_lang_listbox(html, js):
     assert len(re.findall(r'role="option"', html)) == 5
     assert "sso-lang-select" not in html + js
     assert "function ssoSwapText(" in js
+
+
+def test_test_idps_show_their_name(js):
+    # Demo e Validator hanno lo stesso logo AgID: su /verifica vanno distinti col nome
+    assert re.search(r"idp\.test\s*\?\s*null\s*:\s*ssoIdpLogo\(idp\)", _fn(js, "ssoFillIdps"))
+
+
+def test_page_wheel_bounce(js):
+    # rimbalzo anche sulla pagina con rotella/trackpad (sul tocco resta quello nativo)
+    body = _fn(js, "ssoElasticPage")
+    assert "addEventListener('wheel'" in body and "translate" in body
+    assert "touchmove" not in body
+    assert "ssoElasticPage()" in js
