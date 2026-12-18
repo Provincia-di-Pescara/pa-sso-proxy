@@ -158,3 +158,12 @@ def test_page_wheel_bounce(js):
     assert "addEventListener('wheel'" in body and "translate" in body
     assert "touchmove" not in body
     assert "ssoElasticPage()" in js
+
+
+def test_go_waits_for_the_animation(js):
+    # con un server veloce la pagina se ne andava prima che il pannello crescesse
+    assert re.search(r"SSO_GO_HOLD\s*=\s*450", js)
+    assert re.search(r"SSO_IDP_HOLD\s*=\s*300", js)
+    assert "SSO_GO_HOLD" in _fn(js, "ssoOpenGo")
+    assert "SSO_IDP_HOLD" in js.split("function ssoOpenSpid(")[1].split("\n}\n")[0]
+    assert "setTimeout" in _fn(js, "ssoGo")

@@ -252,6 +252,11 @@ function ssoShuffle(arr) {
 var SSO_TAP_GUARD = 400;        /* ms senza click sulla griglia appena aperta */
 var SSO_SEARCH_MIN = 8;         /* ricerca solo oltre questo numero di gestori */
 var SSO_GOING = false;          /* una sola navigazione per pagina */
+/* Attesa prima di partire, perché la conferma si veda anche con un server veloce:
+   il pannello "Apertura in corso…" finisce di crescere (morph 450-500 ms), sul
+   gestore SPID si vedono pulsazione e spunta. Il feedback parte subito al click. */
+var SSO_GO_HOLD = 450;
+var SSO_IDP_HOLD = 300;
 var _ssoIdps = null;
 
 function ssoGetIdps() {
@@ -373,7 +378,7 @@ function ssoOpenSpid(tile) {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;  /* nuova scheda: libera */
       e.preventDefault();
       if (grid.classList.contains('is-lock')) return;
-      ssoGo(a, a.href, a.getAttribute('aria-label'));
+      ssoGo(a, a.href, a.getAttribute('aria-label'), SSO_IDP_HOLD);
     });
     ssoGetIdps().then(function(list) {
       if (SSO_PANEL.kind === 'spid' && body.contains(grid)) ssoFillIdps(body, list);
@@ -388,7 +393,7 @@ function ssoOpenSpid(tile) {
 
 /* Scelta fatta: il tasto toccato conferma (pulsa, ✓, barra), gli altri si spengono,
    annuncio per i lettori di schermo, poi si parte. Una sola volta per pagina. */
-function ssoGo(el, href, name) {
+function ssoGo(el, href, name, hold) {
   if (SSO_GOING || !href || href === '#') return;
   SSO_GOING = true;
   el.classList.add('is-chosen');
@@ -396,9 +401,12 @@ function ssoGo(el, href, name) {
   if (box) box.classList.add('is-busy');
   var live = document.getElementById('sso-live');
   if (live) live.textContent = t('disco.go.redirect', 'Ti stiamo portando al sito di {name}').replace('{name}', name);
-  requestAnimationFrame(function() {
-    requestAnimationFrame(function() { location.assign(href); });
-  });
+  /* SSO_REDUCED: con movimento ridotto non c'è nulla da vedere, si parte subito */
+  setTimeout(function() {
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() { location.assign(href); });
+    });
+  }, SSO_REDUCED.matches ? 0 : (hold || 0));
 }
 
 /* Ritorno dall'IdP con il tasto indietro (bfcache): pagina di nuovo utilizzabile */
@@ -750,7 +758,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 /* ============================================================
    CIE / IT-Wallet / eIDAS: la tessera si allarga nel pannello
-   "Apertura in corso…" e la navigazione parte nello stesso click.
+   "Apertura in corso…"; si parte quando il pannello ha finito di crescere.
    ============================================================ */
 var SSO_ICONS = {
   cie: '/static/cie/cie_white.svg',
@@ -786,7 +794,7 @@ function ssoOpenGo(tile) {
     box.append(ico, b, s2, s3, bar);
     body.appendChild(box);
   });
-  ssoGo(tile, href, name);
+  ssoGo(tile, href, name, SSO_GO_HOLD);
 }
 
 document.addEventListener('DOMContentLoaded', function() {
