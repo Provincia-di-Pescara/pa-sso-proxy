@@ -57,31 +57,108 @@ function ssoApplyI18n() {
     var n = document.getElementById('ente-name');
     if (n) n.textContent = SSO_ENTE_NAME;
   }
-  var sel = document.getElementById('sso-lang-select');
-  if (sel) sel.value = SSO_LANG;
+  var lc = document.getElementById('sso-lang-lc');
+  if (lc) lc.textContent = SSO_LANG.toUpperCase();
+  document.querySelectorAll('#sso-lang-menu [role="option"]').forEach(function(li) {
+    li.setAttribute('aria-selected', li.getAttribute('data-lang') === SSO_LANG ? 'true' : 'false');
+  });
 }
 
-function ssoLoadLang(lang) {
+function ssoFetchLang(lang) {
   return fetch('/static/i18n/' + lang + '.json')
-    .then(function(r) { return r.json(); })
+    .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+/* Primo caricamento: testi applicati subito, senza dissolvenza */
+function ssoLoadLang(lang) {
+  return ssoFetchLang(lang)
     .then(function(d) { SSO_LANG = lang; SSO_DICT = d || {}; ssoApplyI18n(); })
     .catch(function() { ssoApplyI18n(); });
 }
 
+/* Cambio dei testi in dissolvenza incrociata: escono (opacità, blur 4px, 3 px),
+   si sostituiscono, rientrano. Con movimento ridotto: sostituzione diretta. */
+var SSO_REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+function ssoSwapText(apply) {
+  var page = document.querySelector('.sso');
+  if (!page || SSO_REDUCED.matches) { apply(); return; }
+  page.classList.add('is-swapping');
+  setTimeout(function() {
+    apply();
+    requestAnimationFrame(function() { page.classList.remove('is-swapping'); });
+  }, 170);
+}
+
+/* Scelta dalla tendina: stesso cookie del server (sso_lang) */
 function ssoSetLang(lang) {
   lang = ssoNormLang(lang);
-  if (!lang) return;
+  if (!lang || lang === SSO_LANG) return;
   document.cookie = 'sso_lang=' + lang + '; Path=/; Max-Age=31536000; SameSite=Lax; Secure';
-  ssoLoadLang(lang);
+  ssoFetchLang(lang).then(function(d) {
+    ssoSwapText(function() { SSO_LANG = lang; SSO_DICT = d || {}; ssoApplyI18n(); });
+  }).catch(function() { /* catalogo assente: restano i testi attuali */ });
+}
+
+/* Menu lingua: listbox ARIA, frecce senza animazione (uso frequente = istantaneo) */
+function ssoLangMenu() {
+  var btn = document.getElementById('sso-lang-btn');
+  var menu = document.getElementById('sso-lang-menu');
+  if (!btn || !menu) return;
+  var opts = Array.prototype.slice.call(menu.querySelectorAll('[role="option"]'));
+  var hideTimer = null;
+  function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
+  function open() {
+    clearTimeout(hideTimer);
+    menu.hidden = false;
+    menu.classList.remove('is-open');
+    void menu.offsetWidth;
+    menu.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    var cur = menu.querySelector('[aria-selected="true"]') || opts[0];
+    setTimeout(function() { cur.focus({ preventScroll: true }); }, 30);
+  }
+  function close(focusBtn) {
+    if (!isOpen()) return;
+    menu.classList.remove('is-open');
+    btn.setAttribute('aria-expanded', 'false');
+    hideTimer = setTimeout(function() { menu.hidden = true; }, 220);
+    if (focusBtn) btn.focus({ preventScroll: true });
+  }
+  function choose(li) {
+    close(true);
+    ssoSetLang(li.getAttribute('data-lang'));
+  }
+  btn.addEventListener('click', function() { isOpen() ? close(false) : open(); });
+  btn.addEventListener('keydown', function(e) {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isOpen()) { e.preventDefault(); open(); }
+  });
+  menu.addEventListener('click', function(e) {
+    var li = e.target.closest('[role="option"]');
+    if (li) choose(li);
+  });
+  menu.addEventListener('keydown', function(e) {
+    var i = opts.indexOf(document.activeElement);
+    var j = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: opts.length - 1 }[e.key];
+    if (j !== undefined) {
+      e.preventDefault();
+      opts[(j + opts.length) % opts.length].focus({ preventScroll: true });
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (i >= 0) choose(opts[i]);
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation(); close(true);
+    } else if (e.key === 'Tab') {
+      close(false);
+    }
+  });
+  document.addEventListener('click', function(e) {
+    if (isOpen() && !e.target.closest('.sso-lang')) close(false);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function() {
   document.body.classList.add('is-in');  /* rivelazione di ingresso */
-  var sel = document.getElementById('sso-lang-select');
-  if (sel) {
-    sel.value = SSO_LANG;
-    sel.addEventListener('change', function() { ssoSetLang(sel.value); });
-  }
+  ssoLangMenu();
   ssoLoadLang(SSO_LANG);
 });
 

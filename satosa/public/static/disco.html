@@ -21,16 +21,20 @@
         <span class="gov-long" data-i18n="common.gov_site">Sito ufficiale della Pubblica Amministrazione</span>
         <span class="gov-short" data-i18n="common.gov_site_short">Sito ufficiale</span>
       </span>
-      <label class="sso-lang">
-        <span class="sr-only" data-i18n="common.language">Lingua</span>
-        <select id="sso-lang-select">
-          <option value="it" lang="it">Italiano</option>
-          <option value="en" lang="en">English</option>
-          <option value="fr" lang="fr">Français</option>
-          <option value="de" lang="de">Deutsch</option>
-          <option value="es" lang="es">Español</option>
-        </select>
-      </label>
+      <div class="sso-lang">
+        <button type="button" id="sso-lang-btn" class="sso-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="sso-lang-menu">
+          <span class="sr-only" data-i18n="common.language">Lingua</span>
+          <span class="sso-lang-lc" id="sso-lang-lc">IT</span>
+          <svg class="sso-lang-cv" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="sso-lang-menu" id="sso-lang-menu" role="listbox" aria-labelledby="sso-lang-btn" hidden>
+          <li role="option" id="sso-lang-it" data-lang="it" lang="it" tabindex="-1" aria-selected="false" style="--j:0"><span class="sso-lang-cd">IT</span><span class="sso-lang-nm">Italiano</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-en" data-lang="en" lang="en" tabindex="-1" aria-selected="false" style="--j:1"><span class="sso-lang-cd">EN</span><span class="sso-lang-nm">English</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-fr" data-lang="fr" lang="fr" tabindex="-1" aria-selected="false" style="--j:2"><span class="sso-lang-cd">FR</span><span class="sso-lang-nm">Français</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-de" data-lang="de" lang="de" tabindex="-1" aria-selected="false" style="--j:3"><span class="sso-lang-cd">DE</span><span class="sso-lang-nm">Deutsch</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-es" data-lang="es" lang="es" tabindex="-1" aria-selected="false" style="--j:4"><span class="sso-lang-cd">ES</span><span class="sso-lang-nm">Español</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+        </ul>
+      </div>
     </div>
   </div>
 

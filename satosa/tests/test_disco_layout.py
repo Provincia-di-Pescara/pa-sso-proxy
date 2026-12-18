@@ -138,3 +138,10 @@ def test_direct_methods_go_panel(js):
     assert "disco.go.loading" in js and "disco.go.redirect" in js
     body = _fn(js, "ssoOpenGo")
     assert "ssoGo(" in body  # si parte nello stesso click, senza aspettare l'animazione
+
+
+def test_lang_listbox(html, js):
+    assert 'aria-haspopup="listbox"' in html and 'role="listbox"' in html
+    assert len(re.findall(r'role="option"', html)) == 5
+    assert "sso-lang-select" not in html + js
+    assert "function ssoSwapText(" in js

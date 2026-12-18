@@ -120,7 +120,7 @@
    Testate e testi: maschera dal basso + 10 px (transform: il rimbalzo usa la proprietà translate, che resta libera). Tessere: SOLO maschera (stanno
    ferme dove l'utente le tocca). Prima della composizione l'area resta vuota. */
 .is-in .sso-brand, .is-in .sso-card > :not(.mtiles) {
-  animation: sso-rv .7s var(--out) both;
+  animation: sso-rv .7s var(--out) backwards;  /* niente fill finale: il cambio lingua anima opacity/transform */
 }
 .is-in .sso-card > :nth-child(2) { animation-delay: 70ms; }
 .is-in .sso-card > :nth-child(3) { animation-delay: 140ms; }
@@ -267,6 +267,47 @@ body.is-staged .sso-scrim { opacity: 1; }
 .go-redirect { color: var(--fg-3); font-size: var(--fs-13); margin-top: -6px !important; }
 .go-bar { position: relative; width: 70%; height: 4px; border-radius: 4px; background: rgba(0,140,69,.15); overflow: hidden; margin-top: 6px; }
 .go-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--ok); border-radius: 4px; animation: sso-indet 1.1s cubic-bezier(.4,0,.2,1) infinite; }
+
+/* ---------- MENU LINGUA (al posto della select nativa, solo disco) ---------- */
+.sso-slim { position: relative; z-index: 40; }
+.sso-lang { position: relative; }
+.sso-lang-btn {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 10px;
+  font: inherit; font-weight: 700; font-size: var(--fs-13); color: #fff; cursor: pointer;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 8px;
+  transition: background .15s;
+}
+.sso-lang-btn:hover, .sso-lang-btn[aria-expanded="true"] { background: rgba(255,255,255,.22); }
+.sso-lang-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sso-lang-cv { transition: transform .3s var(--out); }
+.sso-lang-btn[aria-expanded="true"] .sso-lang-cv { transform: rotate(180deg); }
+.sso-lang-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 45; min-width: 176px;
+  margin: 0; padding: 6px; list-style: none;
+  background: var(--bg-0); color: var(--fg-1); border-radius: 14px;
+  box-shadow: 0 20px 40px -12px rgba(6,16,32,.35), 0 0 0 1px rgba(23,50,77,.06);
+  transform-origin: top right;
+  opacity: 0; transform: scale(.85) translateY(-6px); filter: blur(3px); pointer-events: none;
+  transition: opacity .18s, transform .3s var(--out), filter .2s;
+}
+.sso-lang-menu[hidden] { display: none; }
+.sso-lang-menu.is-open { opacity: 1; transform: none; filter: none; pointer-events: auto; }
+.sso-lang-menu li {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 9px;
+  font-size: var(--fs-14); font-weight: 600; cursor: pointer; outline: 0;
+  opacity: 0; transform: translateY(-4px);
+}
+.sso-lang-menu.is-open li { animation: sso-li .3s var(--out) forwards; animation-delay: calc(var(--j, 0) * 35ms + 40ms); }
+@keyframes sso-li { to { opacity: 1; transform: none; } }
+.sso-lang-menu li:hover, .sso-lang-menu li:focus { background: #EEF4FB; }
+.sso-lang-menu li:focus-visible { box-shadow: inset 0 0 0 2px var(--bi-primary); }
+.sso-lang-cd { width: 24px; font-size: var(--fs-12); font-weight: 700; color: var(--fg-3); }
+.sso-lang-ok { margin-left: auto; color: var(--bi-primary); opacity: 0; transform: scale(.5); filter: blur(3px); transition: opacity .25s, transform .25s var(--spring), filter .25s; }
+.sso-lang-menu li[aria-selected="true"] .sso-lang-ok { opacity: 1; transform: none; filter: none; }
+
+/* cambio lingua: i testi escono e rientrano (dissolvenza incrociata) */
+.sso [data-i18n], .sso [data-i18n-html] { transition: opacity .16s, filter .16s, transform .2s var(--out); }
+.sso.is-swapping [data-i18n], .sso.is-swapping [data-i18n-html] { opacity: 0; filter: blur(4px); transform: translateY(3px); }
 
 /* ---------- DESKTOP ---------- */
 @media (min-width: 768px) {
