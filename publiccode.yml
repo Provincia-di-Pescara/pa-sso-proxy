@@ -2,8 +2,8 @@ publiccodeYmlVersion: "0"
 name: pa-sso-proxy
 url: "https://github.com/Provincia-di-Pescara/pa-sso-proxy"
 landingURL: "https://github.com/Provincia-di-Pescara/pa-sso-proxy"
-softwareVersion: "1.1.4"
-releaseDate: "2026-12-15"
+softwareVersion: "1.2.0"
+releaseDate: "2026-12-18"
 developmentStatus: "stable"
 softwareType: "standalone/web"
 platforms:
@@ -29,8 +29,8 @@ description:
       - "Rinnovo automatico certificato SPID"
       - "Aggiornamento automatico metadata IdP"
     screenshots:
-      - docs/screenshots/dashboard.png
-      - docs/screenshots/login.png
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
   en:
     shortDescription: "SPID/CIE/eIDAS SSO proxy for Italian Public Administration."
     longDescription: |
@@ -46,8 +46,8 @@ description:
       - "Automatic SPID certificate renewal"
       - "Automatic IdP metadata updates"
     screenshots:
-      - docs/screenshots/dashboard.png
-      - docs/screenshots/login.png
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
 legal:
   license: "EUPL-1.2"
   mainCopyrightOwner: "Provincia di Pescara"

@@ -11,8 +11,20 @@ Permette a qualsiasi applicativo dell'ente di autenticare i cittadini tramite SP
 ### Dashboard di amministrazione
 ![Dashboard di amministrazione](docs/screenshots/dashboard.png)
 
-### Schermata di login (SPID/CIE)
-![Schermata di login SPID/CIE](docs/screenshots/login.png)
+### Schermata di login (SPID, CIE, IT-Wallet, eIDAS)
+![Schermata di login: SPID, CIE, IT-Wallet ed eIDAS](docs/screenshots/login.png)
+
+Scelta del gestore SPID (ordine casuale a ogni apertura, come richiesto da AgID):
+
+![Pannello di scelta del gestore SPID](docs/screenshots/login-spid.png)
+
+### Versione mobile
+
+<p>
+  <img src="docs/screenshots/login-mobile.png" alt="Schermata di login su telefono" width="300">
+  &nbsp;
+  <img src="docs/screenshots/login-mobile-spid.png" alt="Scelta del gestore SPID su telefono" width="300">
+</p>
 
 ---
 

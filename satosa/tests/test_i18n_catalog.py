@@ -51,7 +51,11 @@ def test_catalog_html_markup_only_in_html_keys():
 
 
 def test_disco_keys_exist():
-    html = (REPO_SATOSA / "public" / "static" / "disco.html").read_text(encoding="utf-8")
+    static = REPO_SATOSA / "public" / "static"
+    html = (static / "disco.html").read_text(encoding="utf-8")
+    js = static / "sso" / "disco.js"
+    if js.is_file():  # logica della pagina fuori dall'HTML
+        html += js.read_text(encoding="utf-8")
     used = set(re.findall(r'data-i18n(?:-html)?="([^"]+)"', html))
     used |= {k for _attr, k in re.findall(r'data-i18n-attr="([\w-]+):([^"]+)"', html)}
     used |= set(re.findall(r"\bt\('([\w.]+)'", html))

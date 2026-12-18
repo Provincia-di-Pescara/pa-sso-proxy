@@ -8,6 +8,7 @@
   <meta name="robots" content="noindex,nofollow">
   <link id="page-favicon" rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/sso/sso.css">
+  <link rel="stylesheet" href="/static/sso/disco.css">
 </head>
 <body>
 <div class="sso">
@@ -20,16 +21,20 @@
         <span class="gov-long" data-i18n="common.gov_site">Sito ufficiale della Pubblica Amministrazione</span>
         <span class="gov-short" data-i18n="common.gov_site_short">Sito ufficiale</span>
       </span>
-      <label class="sso-lang">
-        <span class="sr-only" data-i18n="common.language">Lingua</span>
-        <select id="sso-lang-select">
-          <option value="it" lang="it">Italiano</option>
-          <option value="en" lang="en">English</option>
-          <option value="fr" lang="fr">Français</option>
-          <option value="de" lang="de">Deutsch</option>
-          <option value="es" lang="es">Español</option>
-        </select>
-      </label>
+      <div class="sso-lang">
+        <button type="button" id="sso-lang-btn" class="sso-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="sso-lang-menu">
+          <span class="sr-only" data-i18n="common.language">Lingua</span>
+          <span class="sso-lang-lc" id="sso-lang-lc">IT</span>
+          <svg class="sso-lang-cv" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="sso-lang-menu" id="sso-lang-menu" role="listbox" aria-labelledby="sso-lang-btn" hidden>
+          <li role="option" id="sso-lang-it" data-lang="it" lang="it" tabindex="-1" aria-selected="false" style="--j:0"><span class="sso-lang-cd">IT</span><span class="sso-lang-nm">Italiano</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-en" data-lang="en" lang="en" tabindex="-1" aria-selected="false" style="--j:1"><span class="sso-lang-cd">EN</span><span class="sso-lang-nm">English</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-fr" data-lang="fr" lang="fr" tabindex="-1" aria-selected="false" style="--j:2"><span class="sso-lang-cd">FR</span><span class="sso-lang-nm">Français</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-de" data-lang="de" lang="de" tabindex="-1" aria-selected="false" style="--j:3"><span class="sso-lang-cd">DE</span><span class="sso-lang-nm">Deutsch</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+          <li role="option" id="sso-lang-es" data-lang="es" lang="es" tabindex="-1" aria-selected="false" style="--j:4"><span class="sso-lang-cd">ES</span><span class="sso-lang-nm">Español</span><svg class="sso-lang-ok" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></li>
+        </ul>
+      </div>
     </div>
   </div>
 
@@ -81,130 +86,97 @@
         CIE ed eIDAS non sono disponibili per questo tipo di accesso.
       </p>
 
-      <!-- SELETTORE A SEGMENTI (solo desktop, >=768px; nascosto con un solo metodo) -->
-      <div class="sso-tabs" role="tablist" aria-label="Metodo di autenticazione" data-i18n-attr="aria-label:disco.tabs_label">
+      <!-- METODI: tessere alla pari. Le opzionali restano hidden finché eid-<lang>.json
+           non le abilita (ssoEnable); la griglia si compone una sola volta (ssoComposeMethods). -->
+      <div class="mtiles" id="mtiles" data-count="1">
 
-        <button class="sso-tab sso-tab--active" id="tab-spid" role="tab"
-                aria-selected="true" aria-controls="panel-spid" type="button" data-method="spid">
-          <span class="sso-tab-ico"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
-          <span>SPID</span>
+        <button class="mtile" id="tile-spid" data-method="spid" type="button">
+          <span class="mtile-ico mtile-ico--spid"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name">SPID</span>
+            <span class="mtile-sub" data-i18n="disco.tile.spid">Con il tuo gestore</span>
+            <span class="mtile-solo" data-i18n="disco.spid.button">Entra con SPID</span>
+          </span>
         </button>
 
-        <button class="sso-tab" id="tab-cie" role="tab"
-                aria-selected="false" aria-controls="panel-cie" type="button" data-method="cie" tabindex="-1" style="display:none">
-          <span class="sso-tab-ico"><img src="/static/cie/cie_white.svg" alt=""></span>
-          <span>CIE</span>
-        </button>
+        <a class="mtile" id="tile-cie" data-method="cie" href="#" aria-label="Entra con CIE" data-i18n-attr="aria-label:disco.cie.button" hidden>
+          <span class="mtile-ico mtile-ico--cie"><img src="/static/cie/cie_white.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name">CIE</span>
+            <span class="mtile-sub" data-i18n="disco.tile.cie">Carta d'Identità</span>
+          </span>
+        </a>
 
-        <button class="sso-tab" id="tab-itwallet" role="tab"
-                aria-selected="false" aria-controls="panel-itwallet" type="button" data-method="itwallet" tabindex="-1" style="display:none">
-          <span class="sso-tab-ico"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
-          <span data-i18n="disco.itwallet.tab">IT-Wallet</span>
-        </button>
+        <a class="mtile" id="tile-itwallet" data-method="itwallet" href="#" aria-label="Entra con IT-Wallet" data-i18n-attr="aria-label:disco.itwallet.button" hidden>
+          <span class="mtile-ico mtile-ico--itwallet"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name" data-i18n="disco.itwallet.tab">IT-Wallet</span>
+            <span class="mtile-sub" data-i18n="disco.tile.itwallet">App IO</span>
+          </span>
+        </a>
 
-        <button class="sso-tab" id="tab-eidas" role="tab"
-                aria-selected="false" aria-controls="panel-eidas" type="button" data-method="eidas" tabindex="-1" style="display:none">
-          <span class="sso-tab-ico"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
-          <span>eIDAS</span>
-        </button>
+        <a class="mtile" id="tile-eidas" data-method="eidas" href="#" aria-label="Entra con eIDAS" data-i18n-attr="aria-label:disco.eidas.button" hidden>
+          <span class="mtile-ico mtile-ico--eidas"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
+          <span class="mtile-txt">
+            <span class="mtile-name">eIDAS</span>
+            <span class="mtile-sub" data-i18n="disco.tile.eidas">Cittadini UE</span>
+          </span>
+        </a>
 
-      </div><!-- /sso-tabs -->
+      </div><!-- /mtiles -->
 
-      <!-- METODI: pila su mobile, pannello del segmento scelto su desktop.
-           I pannelli opzionali restano hidden finché eid-<lang>.json non li abilita (ssoEnable). -->
-      <div class="mth-list">
+      <p class="mhelp" id="mhelp">
+        <span data-i18n="disco.help.prompt">Non sai quale scegliere?</span>
+        <button type="button" id="help-open" data-i18n="disco.help.action">Ti aiutiamo</button>
+      </p>
 
-        <!-- SPID -->
-        <div class="sso-tab-panel mth" id="panel-spid" role="tabpanel" aria-labelledby="tab-spid">
-          <button class="mth-btn" id="spid-toggle" aria-expanded="false"
-                  aria-controls="spid-idp-panel" type="button">
-            <span class="mth-ico"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.spid.button">Entra con SPID</span>
-            <span class="mth-chev">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </button>
-          <div class="idp-panel" id="spid-idp-panel" hidden>
-            <div class="idp-panel-head">
-              <p class="t" data-i18n="disco.spid.idp_title">Scegli il tuo gestore di identità</p>
-              <p class="s" data-i18n="disco.spid.idp_subtitle">Accedi con le credenziali SPID che già possiedi.</p>
-            </div>
-            <div class="idp-grid" id="spid-idp-list">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-spid">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.spid.what_is">Cos'è SPID?</span>
-          </button>
-          <div class="mth-info" id="info-spid" hidden>
+      <!-- Testi del pannello di aiuto (tradotti da ssoApplyI18n, copiati nel pannello all'apertura) -->
+      <div id="help-src" hidden>
+        <div class="mdesc" data-for="spid">
+          <span class="mtile-ico mtile-ico--spid"><img src="/static/spid/spid-ico-circle-bb.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name">SPID</p>
             <p data-i18n-html="disco.spid.description_html">Il <strong>Sistema Pubblico di Identità Digitale</strong> ti permette di accedere ai servizi online della Pubblica Amministrazione con un'unica identità, rilasciata da uno dei gestori accreditati.</p>
-            <div class="mth-links">
+            <p class="mdesc-links">
               <a href="https://www.spid.gov.it/" target="_blank" rel="noopener" data-i18n="disco.spid.more_info">Maggiori informazioni su SPID</a>
               <a href="https://www.spid.gov.it/richiedi-spid" target="_blank" rel="noopener" data-i18n="disco.spid.get">Non hai SPID?</a>
               <a href="https://www.spid.gov.it/serve-aiuto" target="_blank" rel="noopener" data-i18n="disco.spid.help">Serve aiuto?</a>
-            </div>
+            </p>
           </div>
         </div>
-
-        <!-- CIE -->
-        <div class="sso-tab-panel mth" id="panel-cie" role="tabpanel" aria-labelledby="tab-cie" hidden>
-          <a class="mth-btn" id="cie-login-btn" href="#">
-            <span class="mth-ico"><img src="/static/cie/cie_white.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.cie.button">Entra con CIE</span>
-          </a>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-cie">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.cie.what_is">Cos'è la CIE?</span>
-          </button>
-          <div class="mth-info" id="info-cie" hidden>
+        <div class="mdesc" data-for="cie">
+          <span class="mtile-ico mtile-ico--cie"><img src="/static/cie/cie_white.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name">CIE</p>
             <p data-i18n-html="disco.cie.description_html">La <strong>Carta d'Identità Elettronica</strong>: accedi con l'app CieID sullo smartphone oppure con un lettore di smart card.</p>
-            <div class="mth-links">
+            <p class="mdesc-links">
               <a href="https://www.cartaidentita.interno.gov.it/" target="_blank" rel="noopener" data-i18n="disco.cie.more_info">Maggiori informazioni su CIE</a>
               <a href="https://www.cartaidentita.interno.gov.it/richiedi-cie/" target="_blank" rel="noopener" data-i18n="disco.cie.get">Non hai la CIE?</a>
-            </div>
+            </p>
           </div>
         </div>
-
-        <!-- IT-Wallet -->
-        <div class="sso-tab-panel mth" id="panel-itwallet" role="tabpanel" aria-labelledby="tab-itwallet" hidden>
-          <a class="mth-btn" id="itwallet-login-btn" href="#">
-            <span class="mth-ico"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.itwallet.button">Entra con IT-Wallet</span>
-          </a>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-itwallet">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.itwallet.what_is">Cos'è IT-Wallet?</span>
-          </button>
-          <div class="mth-info" id="info-itwallet" hidden>
+        <div class="mdesc" data-for="itwallet">
+          <span class="mtile-ico mtile-ico--itwallet"><img src="/static/itwallet/it-wallet-mark-white.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name" data-i18n="disco.itwallet.tab">IT-Wallet</p>
             <p data-i18n="disco.itwallet.description">Usa i documenti digitali custoditi nell'app IO: inquadra un codice QR oppure apri l'app sullo smartphone.</p>
           </div>
         </div>
-
-        <!-- eIDAS -->
-        <div class="sso-tab-panel mth" id="panel-eidas" role="tabpanel" aria-labelledby="tab-eidas" hidden>
-          <a class="mth-btn" id="eidas-login-btn" href="#">
-            <span class="mth-ico"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
-            <span class="mth-txt" data-i18n="disco.eidas.button">Entra con eIDAS</span>
-          </a>
-          <button class="mth-more" type="button" aria-expanded="false" aria-controls="info-eidas">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-            <span data-i18n="disco.eidas.what_is">Cos'è eIDAS?</span>
-          </button>
-          <div class="mth-info" id="info-eidas" hidden>
+        <div class="mdesc" data-for="eidas">
+          <span class="mtile-ico mtile-ico--eidas"><img src="/static/eidas/ficep-it-eidas-ybw.svg" alt=""></span>
+          <div>
+            <p class="mdesc-name">eIDAS</p>
             <p data-i18n="disco.eidas.description">Per i cittadini dell'Unione Europea: accedi con l'identità digitale del tuo Paese tramite il nodo eIDAS italiano.</p>
-            <div class="mth-links">
+            <p class="mdesc-links">
               <a href="https://www.agid.gov.it/it/piattaforme/eidas" target="_blank" rel="noopener" data-i18n="disco.eidas.more_info">Maggiori informazioni su eIDAS</a>
-            </div>
+            </p>
           </div>
         </div>
+      </div>
 
-      </div><!-- /mth-list -->
-
-      <!-- LOGHI ISTITUZIONALI: su mobile quelli dei metodi visibili, su desktop solo quello del metodo scelto -->
+      <!-- LOGHI ISTITUZIONALI dei metodi visibili -->
       <div class="trust">
-        <img class="is-sel" data-for="spid" src="/static/spid/spid-agid-logo-lb.png" alt="Logo SPID - AGID - Agenzia per l'Italia Digitale" data-i18n-attr="alt:disco.spid.agid_logo_alt">
+        <img data-for="spid" src="/static/spid/spid-agid-logo-lb.png" alt="Logo SPID - AGID - Agenzia per l'Italia Digitale" data-i18n-attr="alt:disco.spid.agid_logo_alt">
         <img data-for="cie" src="/static/cie/ministero@2x.png" alt="Ministero dell'Interno" data-i18n-attr="alt:disco.cie.ministry_logo_alt" hidden>
         <span class="trust-eu" data-for="eidas" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -249,339 +221,25 @@
 
 </div><!-- /sso -->
 
-<script>
-/* ============================================================
-   SSO Disco Page — Logic
-   ============================================================ */
+<!-- PANNELLO UNICO: cresce dalla tessera toccata (morph), dal basso su mobile, al centro su desktop -->
+<div class="sso-scrim" id="sso-scrim" hidden></div>
+<div class="sso-panel" id="sso-panel" role="dialog" aria-modal="true" aria-labelledby="sso-panel-title" hidden>
+  <div class="sso-panel-grab" aria-hidden="true"><i></i></div>
+  <div class="sso-panel-head">
+    <span class="sso-panel-ico" id="sso-panel-ico"></span>
+    <span class="sso-panel-tt">
+      <span class="sso-panel-title" id="sso-panel-title"></span>
+      <span class="sso-panel-sub" id="sso-panel-sub"></span>
+    </span>
+    <button type="button" class="sso-panel-x" aria-label="Chiudi" data-i18n-attr="aria-label:common.close">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="sso-panel-body" id="sso-panel-body"></div>
+</div>
+<div class="sr-only" id="sso-live" aria-live="polite"></div>
 
-/* i18n — stessa precedenza del server (backends/i18n.py):
-   cookie sso_lang → ?lang= (ui_locales del client, aggiunto da disco_query)
-   → navigator.languages → it */
-var SSO_LANGS = ['it', 'en', 'fr', 'de', 'es'];
-var SSO_DICT = {};
-var SSO_ENTE_NAME = '';
-
-function ssoNormLang(tag) {
-  if (!tag) return null;
-  var p = String(tag).replace('_', '-').split('-')[0].toLowerCase();
-  return SSO_LANGS.indexOf(p) >= 0 ? p : null;
-}
-
-function ssoCookieLang() {
-  var m = document.cookie.match(/(?:^|;\s*)sso_lang=([^;]*)/);
-  if (!m) return null;
-  try { return ssoNormLang(decodeURIComponent(m[1])); } catch (e) { return null; }
-}
-
-function ssoResolveLang() {
-  var l = ssoCookieLang() || ssoNormLang(new URLSearchParams(window.location.search).get('lang'));
-  if (l) return l;
-  var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
-  for (var i = 0; i < prefs.length; i++) {
-    l = ssoNormLang(prefs[i]);
-    if (l) return l;
-  }
-  return 'it';
-}
-
-var SSO_LANG = ssoResolveLang();
-
-function t(key, fallback) {
-  return SSO_DICT[key] || fallback || key;
-}
-
-function ssoApplyI18n() {
-  document.documentElement.lang = SSO_LANG;
-  document.querySelectorAll('[data-i18n]').forEach(function(el) {
-    var v = SSO_DICT[el.getAttribute('data-i18n')];
-    if (v) el.textContent = v;
-  });
-  document.querySelectorAll('[data-i18n-html]').forEach(function(el) {
-    var v = SSO_DICT[el.getAttribute('data-i18n-html')];
-    if (v) el.innerHTML = v;  /* catalogo statico del proxy, non input utente */
-  });
-  document.querySelectorAll('[data-i18n-attr]').forEach(function(el) {
-    var parts = el.getAttribute('data-i18n-attr').split(':');
-    var v = SSO_DICT[parts[1]];
-    if (v) el.setAttribute(parts[0], v);
-  });
-  if (SSO_ENTE_NAME) {
-    var n = document.getElementById('ente-name');
-    if (n) n.textContent = SSO_ENTE_NAME;
-  }
-  var sel = document.getElementById('sso-lang-select');
-  if (sel) sel.value = SSO_LANG;
-}
-
-function ssoLoadLang(lang) {
-  return fetch('/static/i18n/' + lang + '.json')
-    .then(function(r) { return r.json(); })
-    .then(function(d) { SSO_LANG = lang; SSO_DICT = d || {}; ssoApplyI18n(); })
-    .catch(function() { ssoApplyI18n(); });
-}
-
-function ssoSetLang(lang) {
-  lang = ssoNormLang(lang);
-  if (!lang) return;
-  document.cookie = 'sso_lang=' + lang + '; Path=/; Max-Age=31536000; SameSite=Lax; Secure';
-  ssoLoadLang(lang);
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  var sel = document.getElementById('sso-lang-select');
-  if (sel) {
-    sel.value = SSO_LANG;
-    sel.addEventListener('change', function() { ssoSetLang(sel.value); });
-  }
-  ssoLoadLang(SSO_LANG);
-});
-
-var DISCO_EP = '/spidSaml2/disco';
-
-/* Flusso persona giuridica (scope legal_entity): il backend SPID aggiunge
-   legal_entity=1 all'URL della discovery. Solo SPID: CIE ed eIDAS non possono
-   restituire i claim aziendali (e i backend rifiutano comunque la richiesta). */
-var LEGAL_ENTITY = new URLSearchParams(window.location.search).get('legal_entity') === '1';
-if (LEGAL_ENTITY) {
-  document.addEventListener('DOMContentLoaded', function() {
-    var note = document.getElementById('legal-entity-note');
-    if (note) note.hidden = false;
-  });
-}
-
-/* IdP di test (demo, validator AgID): solo dalla pagina /verifica. Il backend
-   SPID aggiunge verifica=1 all'URL della discovery per il client di /verifica
-   e rifiuta comunque gli IdP di test chiesti da altri client. */
-var VERIFICA = new URLSearchParams(window.location.search).get('verifica') === '1';
-
-/* Metodi: su mobile (<768px) tutti i pannelli abilitati sono in pila; su desktop
-   i segmenti mostrano solo il pannello scelto (classe is-unselected sugli altri). */
-function ssoVisibleTabs() {
-  return Array.prototype.filter.call(document.querySelectorAll('.sso-tab'), function(t) {
-    return t.style.display !== 'none';
-  });
-}
-
-function ssoTab(name) {
-  document.querySelectorAll('.sso-tab').forEach(function(t) {
-    var on = t.getAttribute('data-method') === name;
-    t.classList.toggle('sso-tab--active', on);
-    t.setAttribute('aria-selected', on ? 'true' : 'false');
-    t.tabIndex = on ? 0 : -1;
-  });
-  document.querySelectorAll('.mth').forEach(function(p) {
-    p.classList.toggle('is-unselected', p.id !== 'panel-' + name);
-  });
-  document.querySelectorAll('.trust [data-for]').forEach(function(el) {
-    el.classList.toggle('is-sel', el.getAttribute('data-for') === name);
-  });
-}
-
-/* Metodo abilitato da eid-<lang>.json: segmento, pannello, logo e URL di login */
-function ssoEnable(name, url) {
-  var tab = document.getElementById('tab-' + name);
-  var panel = document.getElementById('panel-' + name);
-  var btn = document.getElementById(name + '-login-btn');
-  if (tab) tab.style.display = '';
-  if (panel) panel.hidden = false;
-  if (btn) btn.href = url;
-  document.querySelectorAll('.trust [data-for="' + name + '"]').forEach(function(el) { el.hidden = false; });
-}
-
-/* Con un solo metodo la barra a segmenti non serve; il segmento scelto deve essere visibile */
-function ssoSyncTabs() {
-  var tabs = ssoVisibleTabs();
-  var bar = document.querySelector('.sso-tabs');
-  if (bar) bar.hidden = tabs.length < 2;
-  var cur = document.querySelector('.sso-tab--active');
-  if (!cur || tabs.indexOf(cur) < 0) cur = tabs[0];
-  if (cur) ssoTab(cur.getAttribute('data-method'));
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  document.querySelectorAll('.sso-tab').forEach(function(t) {
-    t.addEventListener('click', function() { ssoTab(t.getAttribute('data-method')); });
-  });
-  /* frecce tra i segmenti (tablist ARIA, roving tabindex) */
-  var bar = document.querySelector('.sso-tabs');
-  if (bar) bar.addEventListener('keydown', function(e) {
-    var tabs = ssoVisibleTabs();
-    var i = tabs.indexOf(document.activeElement);
-    if (i < 0) return;
-    var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (j === undefined) return;
-    e.preventDefault();
-    var next = tabs[(j + tabs.length) % tabs.length];
-    ssoTab(next.getAttribute('data-method'));
-    next.focus();
-  });
-  /* "Cos'è …?" (solo mobile: su desktop la descrizione è sempre visibile) */
-  document.querySelectorAll('.mth-more').forEach(function(b) {
-    b.addEventListener('click', function() {
-      var info = document.getElementById(b.getAttribute('aria-controls'));
-      var open = b.getAttribute('aria-expanded') === 'true';
-      b.setAttribute('aria-expanded', open ? 'false' : 'true');
-      if (info) info.hidden = open;
-    });
-  });
-  var spid = document.getElementById('spid-toggle');
-  if (spid) spid.addEventListener('click', ssoToggleSpidList);
-  ssoSyncTabs();
-});
-
-/* Toggle SPID IdP panel */
-function ssoToggleSpidList() {
-  var btn = document.getElementById('spid-toggle');
-  var panel = document.getElementById('spid-idp-panel');
-  if (!btn || !panel) return;
-  var open = btn.getAttribute('aria-expanded') === 'true';
-  btn.setAttribute('aria-expanded', open ? 'false' : 'true');
-  panel.hidden = open;
-  if (!open) {
-    ssoLoadIdps();
-  }
-}
-
-/* Fisher-Yates shuffle */
-function ssoShuffle(arr) {
-  for (var i = arr.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
-  return arr;
-}
-
-/* Load SPID IdPs */
-var _idpsLoaded = false;
-function ssoLoadIdps() {
-  if (_idpsLoaded) return;
-  _idpsLoaded = true;
-  var container = document.getElementById('spid-idp-list');
-
-  fetch('/static/js/spid-idps-default.json')
-    .then(function(r) { return r.json(); })
-    .then(function(idps) {
-      if (!container || !Array.isArray(idps)) return;
-      idps = idps.filter(function(idp) { return VERIFICA || !idp.test; });
-      ssoShuffle(idps);
-      idps.forEach(function(idp) {
-        var href = DISCO_EP
-          + '?entityID=' + encodeURIComponent(idp.entity_id)
-          + '&return=' + encodeURIComponent(DISCO_EP);
-
-        var a = document.createElement('a');
-        a.className = 'idp-tile idp-tile--logo-only';
-        a.href = href;
-        a.title = idp.organization_name;
-
-        if (idp.logo_uri) {
-          var img = document.createElement('img');
-          img.className = 'idp-logo';
-          img.src = idp.logo_uri;
-          img.alt = idp.organization_name;
-          img.onerror = function() { this.replaceWith(ssoMakeDot()); };
-          a.appendChild(img);
-        } else {
-          a.appendChild(ssoMakeDot());
-        }
-
-        container.appendChild(a);
-      });
-    })
-    .catch(function() {
-      if (container) {
-        var p = document.createElement('p');
-        p.style.cssText = 'padding:12px;font-size:.875rem;color:var(--fg-3)';
-        p.textContent = t('disco.spid.no_providers', 'Nessun provider disponibile al momento.');
-        container.replaceChildren(p);
-      }
-    });
-}
-
-function ssoMakeDot() {
-  var span = document.createElement('span');
-  span.style.cssText = 'width:9px;height:9px;border-radius:50%;'
-    + 'background:var(--bi-primary);flex:0 0 auto;display:inline-block';
-  return span;
-}
-
-/* Load locale strings — configure logo, ente name, CIE tab, footer links */
-(function() {
-  fetch('/static/locales/eid-' + SSO_LANG + '.json')
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-
-      /* Favicon */
-      var version = data && data.version;
-      if (version) {
-        var vEl = document.getElementById('software-version');
-        if (vEl) {
-          vEl.textContent = version.startsWith('v') ? version : 'v' + version;
-        }
-      }
-
-      var faviconUrl = data && data.header && data.header.favicon_url;
-      if (faviconUrl) {
-        var fav = document.getElementById('page-favicon');
-        if (fav) { fav.href = faviconUrl; fav.type = ''; }
-      }
-
-      /* Ente logo */
-      var logoUrl = data && data.header && data.header.logo_url;
-      if (logoUrl) {
-        var img = document.getElementById('ente-logo');
-        var svg = document.getElementById('ente-crest-svg');
-        if (img) { img.src = logoUrl; img.style.display = ''; }
-        if (svg) svg.style.display = 'none';
-      }
-
-      /* Ente name */
-      var regionName = data && data.header && data.header.region_name;
-      if (regionName) {
-        var nameEl = document.getElementById('ente-name');
-        SSO_ENTE_NAME = regionName;
-        if (nameEl) nameEl.textContent = regionName;
-      }
-
-      /* CIE tab — show only if login_url is configured */
-      var cie = data && data.digital_id && data.digital_id.cie;
-      if (!LEGAL_ENTITY && cie && cie.login_url && cie.login_url !== '#' && cie.login_url !== '') {
-        ssoEnable('cie', cie.login_url);
-      }
-
-      /* eIDAS tab — show only if login_url is configured */
-      var eidas = data && data.digital_id && data.digital_id.eidas;
-      if (!LEGAL_ENTITY && eidas && eidas.login_url && eidas.login_url !== '') {
-        ssoEnable('eidas', eidas.login_url);
-      }
-
-      /* IT-Wallet tab — login_url configurato; in modalita test solo da /verifica o client con IdP di test */
-      var itw = data && data.digital_id && data.digital_id.itwallet;
-      if (itw && itw.login_url && !LEGAL_ENTITY && (!itw.test_only || VERIFICA)) {
-        ssoEnable('itwallet', itw.login_url);
-      }
-
-      ssoSyncTabs();
-
-      /* Footer links */
-      var f = data && data.footer;
-      if (f) {
-        _foot('foot-privacy', f.privacy_policy_url);
-        _foot('foot-legal',   f.legal_notice_url);
-        _foot('foot-access',  f.accessibility_url);
-        _foot('foot-support', f.support_url);
-      }
-    })
-    .catch(function() {});
-
-  function _foot(id, url) {
-    if (!url) return;
-    var el = document.getElementById(id);
-    if (!el) return;
-    el.href = url;
-    el.style.display = '';
-  }
-})();
-</script>
+<script src="/static/sso/idp-logos.js"></script>
+<script src="/static/sso/disco.js"></script>
 </body>
 </html>

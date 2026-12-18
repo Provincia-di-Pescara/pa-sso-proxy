@@ -11,7 +11,6 @@
   "disco.title": "Entra nell'area riservata",
   "disco.lead": "Scegli come vuoi accedere.",
   "disco.app_ctx_label": "Stai accedendo a",
-  "disco.tabs_label": "Metodo di autenticazione",
   "disco.legal_entity.note_html": "<strong>Accesso per conto di un'impresa.</strong> Usa SPID con un'identità per uso professionale della persona giuridica. CIE ed eIDAS non sono disponibili per questo tipo di accesso.",
 
   "disco.spid.description_html": "Il <strong>Sistema Pubblico di Identità Digitale</strong> ti permette di accedere ai servizi online della Pubblica Amministrazione con un'unica identità, rilasciata da uno dei gestori accreditati.",
@@ -19,7 +18,6 @@
   "disco.spid.get": "Non hai SPID?",
   "disco.spid.help": "Serve aiuto?",
   "disco.spid.button": "Entra con SPID",
-  "disco.spid.what_is": "Cos'è SPID?",
   "disco.spid.idp_title": "Scegli il tuo gestore di identità",
   "disco.spid.idp_subtitle": "Accedi con le credenziali SPID che già possiedi.",
   "disco.spid.no_providers": "Nessun provider disponibile al momento.",
@@ -29,13 +27,11 @@
   "disco.cie.more_info": "Maggiori informazioni su CIE",
   "disco.cie.get": "Non hai la CIE?",
   "disco.cie.button": "Entra con CIE",
-  "disco.cie.what_is": "Cos'è la CIE?",
   "disco.cie.ministry_logo_alt": "Ministero dell'Interno",
 
   "disco.eidas.description": "Per i cittadini dell'Unione Europea: accedi con l'identità digitale del tuo Paese tramite il nodo eIDAS italiano.",
   "disco.eidas.more_info": "Maggiori informazioni su eIDAS",
   "disco.eidas.button": "Entra con eIDAS",
-  "disco.eidas.what_is": "Cos'è eIDAS?",
   "disco.eidas.eu": "Unione Europea",
 
   "footer.privacy": "Privacy",
@@ -104,6 +100,19 @@
   "disco.itwallet.tab": "IT-Wallet",
   "disco.itwallet.description": "Usa i documenti digitali custoditi nell'app IO: inquadra un codice QR oppure apri l'app sullo smartphone.",
   "disco.itwallet.button": "Entra con IT-Wallet",
-  "disco.itwallet.what_is": "Cos'è IT-Wallet?",
-  "disco.itwallet.more_info": "Maggiori informazioni su IT-Wallet"
+  "disco.itwallet.more_info": "Maggiori informazioni su IT-Wallet",
+
+  "disco.tile.spid": "Con il tuo gestore",
+  "disco.tile.cie": "Carta d'Identità",
+  "disco.tile.itwallet": "App IO",
+  "disco.tile.eidas": "Cittadini UE",
+  "disco.help.prompt": "Non sai quale scegliere?",
+  "disco.help.action": "Ti aiutiamo",
+  "disco.help.title": "Quale identità digitale?",
+  "disco.help.subtitle": "Tutte valgono allo stesso modo",
+  "disco.spid.search": "Cerca il gestore",
+  "disco.spid.no_match": "Nessun gestore con questo nome",
+  "disco.go.loading": "Apertura in corso…",
+  "disco.go.redirect": "Ti stiamo portando al sito di {name}",
+  "common.close": "Chiudi"
 }
