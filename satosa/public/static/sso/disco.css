@@ -157,6 +157,7 @@ body.is-staged .sso-scrim { opacity: 1; }
 .sso-panel {
   position: fixed; z-index: 60; left: 0; right: 0; bottom: 0;
   display: flex; flex-direction: column; box-sizing: border-box;
+  max-height: 84vh;  /* Safari < 15.4: niente dvh */
   max-height: 84dvh; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   background: var(--bg-0); color: var(--fg-1); border-radius: 26px 26px 0 0;
   box-shadow: 0 -20px 50px -20px rgba(6,16,32,.45);
@@ -321,6 +322,7 @@ body.is-staged .sso-scrim { opacity: 1; }
   body.is-staged .sso-scrim { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   .sso-panel {
     left: 50%; right: auto; top: 50%; bottom: auto; width: 460px; max-width: calc(100vw - 32px);
+    max-height: 92vh;
     max-height: 92dvh; padding: 20px; border-radius: 22px;
     box-shadow: 0 40px 80px -20px rgba(6,16,32,.5);
     transform: translate(-50%, calc(-50% + var(--sy, 0px)));

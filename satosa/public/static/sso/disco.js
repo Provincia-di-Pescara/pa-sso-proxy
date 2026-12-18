@@ -185,6 +185,11 @@ var VERIFICA = new URLSearchParams(window.location.search).get('verifica') === '
    JSON o dopo SSO_COMPOSE_TIMEOUT: le tessere non si riorganizzano sotto il dito. */
 var SSO_COMPOSE_TIMEOUT = 1500;
 var SSO_COMPOSED = false;
+var SSO_COMPOSED_DATA = false;  /* composizione fatta con il JSON (non per timeout) */
+var SSO_TOUCHED = false;        /* l'utente ha già toccato/usato la pagina */
+['pointerdown', 'keydown'].forEach(function(ev) {
+  document.addEventListener(ev, function() { SSO_TOUCHED = true; }, true);
+});
 
 /* Metodo abilitato da eid-<lang>.json: tessera, logo istituzionale e URL di login */
 function ssoEnable(name, url) {
@@ -201,8 +206,12 @@ function ssoVisibleTiles() {
 
 /* data = contenuto di eid-<lang>.json, oppure null (timeout/errore: solo SPID) */
 function ssoComposeMethods(data) {
-  if (SSO_COMPOSED) return;
+  /* JSON arrivato dopo il timeout (rete lenta): si ricompone una sola volta,
+     ma solo se nessuno ha ancora toccato la pagina (niente tessere che si
+     spostano sotto il dito, e CIE non sparisce per sempre su rete lenta). */
+  if (SSO_COMPOSED && (!data || SSO_COMPOSED_DATA || SSO_TOUCHED)) return;
   SSO_COMPOSED = true;
+  if (data) SSO_COMPOSED_DATA = true;
   var d = data && data.digital_id;
   if (d) {
     var cie = d.cie;
@@ -252,6 +261,7 @@ function ssoShuffle(arr) {
 var SSO_TAP_GUARD = 400;        /* ms senza click sulla griglia appena aperta */
 var SSO_SEARCH_MIN = 8;         /* ricerca solo oltre questo numero di gestori */
 var SSO_GOING = false;          /* una sola navigazione per pagina */
+var SSO_GO_TIMER = null;
 /* Attesa prima di partire, perché la conferma si veda anche con un server veloce:
    il pannello "Apertura in corso…" finisce di crescere (morph 450-500 ms), sul
    gestore SPID si vedono pulsazione e spunta. Il feedback parte subito al click. */
@@ -289,7 +299,7 @@ function ssoFeedbackBits(el) {
 function ssoFillIdps(body, list) {
   var grid = body.querySelector('.idps');
   var items = ssoShuffle(list.slice());
-  grid.replaceChildren();
+  grid.textContent = '';  /* niente Element.replace…: manca su iOS < 14 */
   items.forEach(function(idp, k) {
     var name = idp.organization_name || idp.entity_id;
     var a = document.createElement('a');
@@ -336,8 +346,9 @@ function ssoFillIdps(body, list) {
     });
     empty.hidden = n > 0;
   };
+  var ae = document.activeElement, pnl = ssoPanelEl();
   if (!search.hidden && SSO_DESKTOP.matches && SSO_PANEL.open
-      && document.activeElement === ssoPanelEl().querySelector('.sso-panel-x')) {
+      && (ae === pnl || ae === document.body || ae === pnl.querySelector('.sso-panel-x'))) {
     input.focus({ preventScroll: true });
   }
 }
@@ -402,22 +413,30 @@ function ssoGo(el, href, name, hold) {
   var live = document.getElementById('sso-live');
   if (live) live.textContent = t('disco.go.redirect', 'Ti stiamo portando al sito di {name}').replace('{name}', name);
   /* SSO_REDUCED: con movimento ridotto non c'è nulla da vedere, si parte subito */
-  setTimeout(function() {
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() { location.assign(href); });
-    });
+  /* solo setTimeout: i frame di animazione si fermano se la finestra non è disegnata */
+  SSO_GO_TIMER = setTimeout(function() {
+    if (SSO_GOING) location.assign(href);
   }, SSO_REDUCED.matches ? 0 : (hold || 0));
+}
+
+/* Partenza annullata (pannello chiuso con Indietro/Esc/sfondo durante l'attesa,
+   o ritorno dall'IdP): niente navigazione, pagina di nuovo utilizzabile. */
+function ssoResetGo() {
+  clearTimeout(SSO_GO_TIMER);
+  SSO_GO_TIMER = null;
+  SSO_GOING = false;
+  document.querySelectorAll('.is-chosen, .is-busy').forEach(function(el) {
+    el.classList.remove('is-chosen', 'is-busy');
+  });
+  var live = document.getElementById('sso-live');
+  if (live) live.textContent = '';
 }
 
 /* Ritorno dall'IdP con il tasto indietro (bfcache): pagina di nuovo utilizzabile */
 window.addEventListener('pageshow', function(e) {
   if (!e.persisted) return;
-  SSO_GOING = false;
-  document.querySelectorAll('.is-chosen, .is-busy, .is-ghost').forEach(function(el) {
-    el.classList.remove('is-chosen', 'is-busy', 'is-ghost');
-  });
-  var live = document.getElementById('sso-live');
-  if (live) live.textContent = '';
+  ssoResetGo();
+  document.querySelectorAll('.is-ghost').forEach(function(el) { el.classList.remove('is-ghost'); });
   ssoPanelClose({ instant: true, fromHistory: true });
   ssoDropPanelEntry();
 });
@@ -517,7 +536,7 @@ function ssoPanelHead(title, sub, icoSrc, icoMethod) {
   document.getElementById('sso-panel-title').textContent = title || '';
   document.getElementById('sso-panel-sub').textContent = sub || '';
   var ico = document.getElementById('sso-panel-ico');
-  ico.replaceChildren();
+  ico.textContent = '';
   ico.className = 'sso-panel-ico';
   if (icoSrc) {
     ico.className = 'sso-panel-ico mtile-ico mtile-ico--' + (icoMethod || 'spid');
@@ -525,6 +544,15 @@ function ssoPanelHead(title, sub, icoSrc, icoMethod) {
     img.src = icoSrc; img.alt = '';
     ico.appendChild(img);
   }
+}
+
+/* Focus nel pannello: campo di ricerca (desktop) solo se visibile, altrimenti ✕,
+   altrimenti il pannello stesso (pannello "Apertura in corso…" senza ✕) */
+function ssoPanelFocus(panel) {
+  var f = SSO_DESKTOP.matches ? panel.querySelector('[data-autofocus]') : null;
+  if (!f || f.offsetParent === null) f = panel.querySelector('.sso-panel-x');
+  if (!f || f.offsetParent === null) { panel.setAttribute('tabindex', '-1'); f = panel; }
+  f.focus({ preventScroll: true });
 }
 
 function ssoPanelOpen(kind, fromEl, fill) {
@@ -537,7 +565,7 @@ function ssoPanelOpen(kind, fromEl, fill) {
   SSO_PANEL.open = true; SSO_PANEL.kind = kind; SSO_PANEL.from = fromEl;
   SSO_PANEL.at = Date.now();
   panel.setAttribute('data-kind', kind);
-  body.replaceChildren();
+  body.textContent = '';
   body.scrollTop = 0;
   if (fill) fill(body);
   panel.hidden = false; scrim.hidden = false;
@@ -566,8 +594,7 @@ function ssoPanelOpen(kind, fromEl, fill) {
   var seq = SSO_PANEL.seq;
   setTimeout(function() {
     if (seq !== SSO_PANEL.seq || !SSO_PANEL.open) return;
-    var f = (SSO_DESKTOP.matches && panel.querySelector('[data-autofocus]')) || panel.querySelector('.sso-panel-x');
-    if (f) f.focus({ preventScroll: true });
+    ssoPanelFocus(panel);
   }, 60);
 }
 
@@ -575,6 +602,7 @@ function ssoPanelOpen(kind, fromEl, fill) {
 function ssoPanelClose(opts) {
   opts = opts || {};
   if (!SSO_PANEL.open) return;
+  ssoResetGo();
   var panel = ssoPanelEl(), scrim = document.getElementById('sso-scrim');
   var page = document.querySelector('.sso'), from = SSO_PANEL.from;
   SSO_PANEL.open = false;

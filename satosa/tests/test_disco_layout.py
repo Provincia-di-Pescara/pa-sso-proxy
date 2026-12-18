@@ -167,3 +167,34 @@ def test_go_waits_for_the_animation(js):
     assert "SSO_GO_HOLD" in _fn(js, "ssoOpenGo")
     assert "SSO_IDP_HOLD" in js.split("function ssoOpenSpid(")[1].split("\n}\n")[0]
     assert "setTimeout" in _fn(js, "ssoGo")
+
+
+def test_closing_panel_cancels_pending_navigation(js):
+    # I-1: chiudere il pannello durante l'attesa annulla la partenza e rende la pagina usabile
+    assert "SSO_GO_TIMER" in _fn(js, "ssoGo")
+    reset = _fn(js, "ssoResetGo")
+    assert "clearTimeout(SSO_GO_TIMER)" in reset and "SSO_GOING = false" in reset
+    assert "ssoResetGo()" in _fn(js, "ssoPanelClose")
+
+
+def test_old_browsers_supported(js, css):
+    # I-2: replaceChildren manca su iOS < 14; dvh manca su Safari < 15.4
+    assert "replaceChildren" not in js
+    for m in re.finditer(r"max-height:\s*(\d+)dvh", css):
+        before = css[:m.start()].rsplit("{", 1)[1]
+        assert f"max-height: {m.group(1)}vh" in before, m.group(0)
+
+
+def test_autofocus_only_if_visible(js):
+    # I-3: il campo di ricerca nascosto non prende il focus
+    assert "offsetParent" in _fn(js, "ssoPanelFocus")
+
+
+def test_late_eid_config_recomposes_if_untouched(js):
+    # I-4: JSON arrivato dopo il timeout = ricomposizione, se nessuno ha ancora toccato le tessere
+    assert "SSO_TOUCHED" in _fn(js, "ssoComposeMethods")
+
+
+def test_navigation_does_not_depend_on_animation_frames(js):
+    # rAF si ferma in schede/finestre non disegnate: la partenza non deve dipenderne
+    assert "requestAnimationFrame" not in _fn(js, "ssoGo")
