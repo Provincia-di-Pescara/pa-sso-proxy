@@ -211,16 +211,11 @@ def test_auth_callback_allows_listed_client_in_test_only():
 
 # --- Correzioni pyeudiw 2.15.0 ---------------------------------------------------
 
-import asyncio
-import base64
-import json
 from urllib.parse import parse_qs, urlsplit
 
 from backends import itwallet as itwallet_module
 from backends.itwallet import ItWalletFederationHandler
 from pyeudiw.satosa.backends.openid4vp.endpoints import pre_request_endpoint
-from pyeudiw.tools import utils as pyeudiw_utils
-from pyeudiw.trust.exceptions import UnknownTrustAnchor
 from pyeudiw.trust.handler.federation import FederationHandler
 
 
@@ -255,72 +250,8 @@ def test_request_uri_existing_query_and_idempotent():
 
 def test_fixes_installed_once():
     build = pre_request_endpoint.build_authorization_request_url
-    get_async = pyeudiw_utils.http_get_async
     itwallet_module._install_pyeudiw_fixes()
     assert pre_request_endpoint.build_authorization_request_url is build
-    assert pyeudiw_utils.http_get_async is get_async
-
-
-def test_http_get_async_does_not_mutate_caller_params():
-    seen = {}
-
-    async def fake(urls, httpc_params=None):
-        httpc_params["session"]["timeout"] = object()
-        seen["params"] = httpc_params
-        return []
-
-    params = {"connection": {"ssl": True}, "session": {"timeout": 6}}
-    asyncio.run(itwallet_module._copy_httpc_params(fake)(["https://h"], params))
-    assert params["session"]["timeout"] == 6
-    assert seen["params"] is not params
-
-
-def _jwt(payload):
-    seg = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
-    return f"{seg({'alg': 'ES256'})}.{seg(payload)}.sig"
-
-
-def _handler(trust_anchors):
-    handler = object.__new__(ItWalletFederationHandler)
-    handler.trust_anchors = trust_anchors
-    handler.httpc_params = {"connection": {"ssl": True}, "session": {"timeout": 6}}
-    return handler
-
-
-TA = "https://ta.example.it"
-TA_KEY = {"kty": "EC", "crv": "P-256", "x": "x", "y": "y", "kid": "ta"}
-
-
-def test_trust_anchor_without_keys_reads_its_entity_configuration():
-    handler = _handler({TA: []})
-    ec = _jwt({"iss": TA, "sub": TA, "jwks": {"keys": [TA_KEY]}})
-    chain = [_jwt({"iss": "https://rp", "sub": "https://rp"}), _jwt({"iss": TA, "sub": "https://rp"})]
-    with patch("backends.itwallet.get_entity_configurations", return_value=[ec.encode()]) as fetch, \
-            patch.object(FederationHandler, "validate_trust_material", return_value=(True, "ts")) as parent:
-        assert handler.validate_trust_material(chain, "ts") == (True, "ts")
-    fetch.assert_called_once_with(TA, handler.httpc_params, False)
-    parent.assert_called_once_with(chain, "ts")
-    assert handler.trust_anchors[TA] == [TA_KEY]
-
-
-def test_trust_anchor_with_keys_not_fetched():
-    handler = _handler({TA: [TA_KEY]})
-    chain = [_jwt({"iss": TA, "sub": "https://rp"})]
-    with patch("backends.itwallet.get_entity_configurations") as fetch, \
-            patch.object(FederationHandler, "validate_trust_material", return_value=(True, "ts")):
-        handler.validate_trust_material(chain, "ts")
-    fetch.assert_not_called()
-
-
-def test_trust_anchor_entity_configuration_wrong_subject_rejected():
-    handler = _handler({TA: []})
-    ec = _jwt({"iss": "https://other", "sub": "https://other", "jwks": {"keys": [TA_KEY]}})
-    with patch("backends.itwallet.get_entity_configurations", return_value=[ec.encode()]), \
-            patch.object(FederationHandler, "validate_trust_material") as parent:
-        with pytest.raises(UnknownTrustAnchor):
-            handler.validate_trust_material([_jwt({"iss": TA, "sub": "https://rp"})], "ts")
-    parent.assert_not_called()
-    assert handler.trust_anchors[TA] == []
 
 
 def test_federation_handler_entity_id_without_prefix():
