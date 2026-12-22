@@ -1,0 +1,55 @@
+services:
+  e2e-tls-init:
+    image: ${CONFIG_API_IMAGE}
+    user: "0"
+    entrypoint: ["python", "/itw/tls_init.py"]
+    environment:
+      PROXY_HOSTNAME: ${PROXY_HOSTNAME}
+    volumes:
+      - ${ITW_DIR:-./tests/e2e/itwallet-wct}:/itw:ro
+      - e2e_tls:/tls
+    network_mode: none
+
+  tls-front:
+    image: ${NGINX_IMAGE}
+    entrypoint: ["nginx", "-g", "daemon off;", "-c", "/tls/nginx.conf"]
+    depends_on:
+      e2e-tls-init:
+        condition: service_completed_successfully
+    volumes:
+      - e2e_tls:/tls:ro
+    tmpfs:
+      - /tmp:mode=1777
+    networks:
+      proxy-internal:
+        aliases:
+          - trust-anchor.wct.example.org
+          - wallet-provider.wct.example.org
+          - credential-issuer.wct.example.org
+          - rp-ta.e2e.example.org
+
+  e2e-rp-ta:
+    image: ${CONFIG_API_IMAGE}
+    entrypoint: ["python", "/itw/rp_ta.py"]
+    environment:
+      E2E_TA_ENTITY_ID: https://rp-ta.e2e.example.org
+      E2E_RP_ENTITY_ID: https://${PROXY_HOSTNAME}/OpenID4VP
+      E2E_RP_EC_URL: http://nginx:8080/OpenID4VP/.well-known/openid-federation
+      E2E_RP_HOST: ${PROXY_HOSTNAME}
+    volumes:
+      - ${ITW_DIR:-./tests/e2e/itwallet-wct}:/itw:ro
+    networks:
+      - proxy-internal
+
+  satosa:
+    environment:
+      SSL_CERT_FILE: /e2e-tls/ca.pem
+      REQUESTS_CA_BUNDLE: /e2e-tls/ca.pem
+    volumes:
+      - e2e_tls:/e2e-tls:ro
+    depends_on:
+      e2e-tls-init:
+        condition: service_completed_successfully
+
+volumes:
+  e2e_tls:
