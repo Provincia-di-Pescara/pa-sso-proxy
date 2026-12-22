@@ -5,11 +5,13 @@ Prova del verifier IT-Wallet (`/OpenID4VP`) con
 (wct), che usa le stesse librerie del wallet IO (`@pagopa/io-wallet-*`). Spike del
 2026-12-15: ha trovato i problemi corretti nella v1.1.3 (#237).
 
-**Stato:** l'happy flow `test:presentation` arriva fino alla verifica della
-credenziale su `response-uri` e si ferma su `credential status list is missing`:
-la PID finta del tool non ha `status`, che le specifiche 1.4.7 richiedono
-(pyeudiw ha ragione a rifiutarla). Va in CI quando il tool corregge i punti
-sotto (vedi "Upstream").
+**Stato:** con il tool 1.2.2 l'happy flow `test:presentation` si ferma su
+`credential status list is missing`: la PID finta non ha `status`. Le specifiche
+1.4.7 lo chiedono solo per credenziali long-lived e la PID vale 24 h, quindi è
+pyeudiw a essere più severo delle specifiche. Con wct PR #260 + la nostra
+peppelinux/wallet-conformance-test#1 e pyeudiw con la PR #576 l'happy flow
+passa (2026-12-22: 35 passed, 0 failed, 7 skipped). Va in CI quando le
+correzioni sono rilasciate (vedi "Upstream").
 
 ## Come si lancia
 
@@ -55,7 +57,8 @@ sotto (vedi "Upstream").
 | --- | --- | --- |
 | wct #259 | immagine GHCR senza `dist/` | build locale (sopra) |
 | wct PR #261 | `setup-tls.ts` scarta `NODE_EXTRA_CA_CERTS` | certificato unico |
-| wct #214 (commento) | PID finta senza `status` (1.4.7: obbligatorio) | **blocca l'happy flow** |
+| wct #214 (commento) | PID finta senza `status` (1.4.7: facoltativo se short-lived) | **blocca l'happy flow** finché pyeudiw lo chiede sempre: pyeudiw PR #576 |
+| wct PR #260 + peppelinux/wallet-conformance-test#1 | `vp_token` come stringa, RPR-13 in cross-device | con #260 senza la #1 l'happy flow si ferma su `response-uri` |
 | wct #262 | solo PID mockata, niente IT-Wallet ID | `patch_dcql.py` |
 | wct #243 (commento) | `request_uri` senza sessione | risolto da noi (`?state=`) |
 | wct #257 | `iss` col prefisso blocca i test | risolto da noi (v1.1.3) |
@@ -69,6 +72,6 @@ corrispondente da `satosa/plugins/itwallet_backend.py` e i suoi test.
 
 ## Per la CI
 
-Quando wct ha `status` nella PID e l'IT-Wallet ID: job in merge queue come
+Quando wct ha l'IT-Wallet ID (e #260 con la #1) e pyeudiw non chiede `status` alle short-lived (#576): job in merge queue come
 `spid-e2e.yml` (immagine wct per digest, endpoint harden-runner del registry),
 togliere `patch_dcql.py`, fallire se l'happy flow non passa.
