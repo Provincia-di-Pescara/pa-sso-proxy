@@ -30,6 +30,7 @@ description:
       - "Rinnovo automatico certificato SPID"
       - "Aggiornamento automatico metadata IdP"
     screenshots:
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/00-copertina.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login-mobile.png"
@@ -48,6 +49,7 @@ description:
       - "Automatic SPID certificate renewal"
       - "Automatic IdP metadata updates"
     screenshots:
+      - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/00-copertina.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/dashboard.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login.png"
       - "https://raw.githubusercontent.com/Provincia-di-Pescara/pa-sso-proxy/main/docs/screenshots/login-mobile.png"
