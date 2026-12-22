@@ -59,8 +59,8 @@ sotto (vedi "Upstream").
 | wct #262 | solo PID mockata, niente IT-Wallet ID | `patch_dcql.py` |
 | wct #243 (commento) | `request_uri` senza sessione | risolto da noi (`?state=`) |
 | wct #257 | `iss` col prefisso blocca i test | risolto da noi (v1.1.3) |
-| pyeudiw #571 | `http_get_async` modifica `httpc_params` | rimedio in `itwallet_backend.py` |
-| pyeudiw #572 | TA senza JWKS fallisce sempre | `ItWalletFederationHandler` |
+| pyeudiw #571 (PR #574, in `dev`) | `http_get_async` modifica `httpc_params` | rimedio in `itwallet_backend.py`, da togliere: PR #243 |
+| pyeudiw #572 (PR #575, in `main`) | TA senza JWKS fallisce sempre | `ItWalletFederationHandler`, da togliere: PR #243 |
 | pyeudiw (nessuna issue, vedi wct #243) | `request_uri` senza `state` | `_request_uri_with_state` |
 
 Quando una correzione arriva in una release che usiamo (pyeudiw passa
