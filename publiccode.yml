@@ -4,6 +4,7 @@ url: "https://github.com/Provincia-di-Pescara/pa-sso-proxy"
 landingURL: "https://github.com/Provincia-di-Pescara/pa-sso-proxy"
 softwareVersion: "1.2.0"
 releaseDate: "2026-12-18"
+logo: "satosa/public/static/favicon.svg"
 developmentStatus: "stable"
 softwareType: "standalone/web"
 platforms:
