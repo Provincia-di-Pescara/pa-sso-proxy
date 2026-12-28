@@ -81,7 +81,7 @@ services:
     # Major fissata: con "Re-pull image" su Portainer un tag flottante (redis:alpine)
     # porterebbe in produzione una nuova major senza PR né test. Le major arrivano
     # come PR dependabot in revisione manuale.
-    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     <<: [*hardening, *official-entrypoint-caps]
     restart: unless-stopped
     # Nessuna persistenza (stato di sessione CIE OIDC): /data in tmpfs.
